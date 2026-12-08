@@ -20,32 +20,29 @@ function loadStylesheet() {
     document.head.append(link);
 }
 
+// Small reusable HTML building blocks. textContent treats data as text, not HTML.
 function element(tag, className, text) {
     const el = document.createElement(tag);
     el.className = className;
     if (text !== undefined) el.textContent = String(text);
     return el;
 }
-
 function tile(label, value, detail = "") {
     const el = element("div", "ks-tile");
     el.append(element("div", "ks-label", label), element("div", "ks-value", value));
     if (detail) el.append(element("div", "ks-detail", detail));
     return el;
 }
-
 function grid(...tiles) {
     const el = element("div", "ks-grid");
     el.append(...tiles);
     return el;
 }
-
 function hero(label, value, detail) {
     const el = tile(label, value, detail);
     el.className = "ks-hero";
     return el;
 }
-
 const fmt = n => Number(n.toPrecision(6)).toString();
 const mp = n => `${n.toFixed(3)} MP`;
 const dims = (w, h) => `${w} × ${h}`;
@@ -69,7 +66,7 @@ function validate(data, kind) {
 }
 
 // Every stage uses ONE shared drawing scale, so relative sizes and aspect ratios
-// stay truthful. Extremely small rectangles may be subpixel; labels need to remain visible.
+// stay truthful. Extremely small rectangles may be subpixel; labels remain visible.
 function svgElement(tag, attributes, text) {
     const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [key, value] of Object.entries(attributes)) el.setAttribute(key, String(value));
@@ -138,9 +135,8 @@ function renderController(data) {
     return body;
 }
 
-// Live planning
-// -- A preview is deliberately conditional on the last executed loader values.
-// -- A filename is an identity hint, NEVER a source of native-scale metadata.
+// A preview is deliberately conditional on the last executed loader values.
+// A filename is an identity hint, NEVER a source of native-scale metadata.
 const TARGETS = { Scale: "target_scale", Megapixels: "target_megapixels", "Long Edge": "target_long_edge" };
 const widgetByName = (node, name) => node.widgets?.find(w => w.name === name);
 const inputIndex = (node, name) => node.inputs?.findIndex(i => i.name === name) ?? -1;
@@ -184,7 +180,6 @@ function readSettings(node, kind) {
 function sameSettings(current, previous) {
     return !!current && !!previous && Object.entries(current).every(([key, value]) => value === previous[key]);
 }
-// Found the weird rounding bug.
 // Python round() uses ties-to-even; JS Math.round() does not. Match Python.
 function roundEven(value) {
     const lower = Math.floor(value);
@@ -276,7 +271,7 @@ app.registerExtension({
             else if (last.loader_context && !sameContext(context, last.loader_context, kind)) {
                 // The final edge limit depends on source dimensions, not the model.
                 // If only the model changed, an invalid target can still be flagged
-                // conditionally, without showing any old model-derived numbers. TIL.
+                // conditionally, without showing any old model-derived numbers.
                 if (kind === "controller" && settings && context.image &&
                     context.image.id === last.loader_context.image?.id &&
                     context.image.value === last.loader_context.image?.value) {
@@ -289,7 +284,7 @@ app.registerExtension({
                 }
                 showEmpty("Inputs changed · stale", "Source or model connection/selection changed. Queue to inspect the actual input objects.", "stale");
             } else if (count > 1 || !last.loader_context || !settings) {
-                // Never assume a linked widget or indirect upstream graph is unchanged. Should stop stale data issues.
+                // Never assume a linked widget or indirect upstream graph is unchanged.
                 showData(last, false);
                 panel.append(element("div", "ks-footer", "Live preview unavailable for these inputs; run the workflow to update."));
             } else if (sameSettings(settings, last.settings)) showData(last, false);
@@ -321,9 +316,9 @@ app.registerExtension({
                 console.warn("[Wulfgaard Works] Dashboard error", error);
             }
         };
-        // One local observation loop per node, only while attached to a
+        // One small local observation loop per node, only while attached to a
         // graph. No network requests, model loading or global graph patching.
-        // This apparently also detects dropdown edits when a frontend skips widget callbacks. Small win.
+        // This also detects dropdown edits when a frontend skips widget callbacks.
         const timer = setInterval(() => {
             if (node.graph) {
                 try { refresh(); } catch (error) { console.warn("[Wulfgaard Works] Preview unavailable", error); }

@@ -73,7 +73,7 @@ live.inputs.push({name:'target_scale',link:3});tick();assert.match(lp.textConten
 live.inputs.pop();live.widgets[1].value=2;tick();assert.match(lp.textContent,/10884 × 3060/);
 assert.equal(live.color,'#f00');assert.equal(live.bgcolor,'#333');assert.equal(live.title,'My custom title');
 const before=timers.size;live.onRemoved();assert.equal(timers.size,before-1);assert.equal(live.widgets[2].hidden,false);
-// Calculator live preview-- independent.
+// Calculator live preview independently.
 const lc=makeNode('KREAStudioUpscaleCalculator');lc.inputs=[{name:'upscale_model',link:1}];lc.getInputNode=()=>loader;lc.widgets=[nativeWidget('desired_scale','1.5×')];extension.nodeCreated(lc);
 lc.onExecuted({krea_resolution:[{...payload,loader_context:{upscale_model:context.upscale_model},settings:{desired_scale:'1.5×'}}]});lc.widgets[0].value='2×';tick();assert.match(lc.widgets[1].panel.textContent,/Live estimate/);assert.match(lc.widgets[1].panel.textContent,/0.5/);
 console.log('JS mock tests passed (including live preview, stale state, ties-to-even, visibility, cleanup and color preservation)');
