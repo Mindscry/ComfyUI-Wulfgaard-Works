@@ -1,13 +1,30 @@
-# KREA Studio custom nodes v0.3 — frontend bridge
+# KREA Studio custom nodes v0.4 — visual dashboards
 
 ## Installation
-Stop ComfyUI and back up v0.2 outside custom_nodes. Copy this package's contents into the existing ComfyUI-KREA-Studio directory; preserve local Git metadata. If you have annotated files locally, merge changes instead of overwriting them (see `v0.2-to-v0.3.patch`). Restart ComfyUI, then reload the browser (Ctrl+F5). No additional runtime dependencies, npm installation or build step.
+Stop ComfyUI. Back up v0.3 outside custom_nodes. Replace package files in the existing ComfyUI-KREA-Studio directory (preserve local .git metadata if applicable). Restart ComfyUI and hard refresh the browser (Ctrl+F5). This is a full standalone package; no earlier ZIP or patch is required. No extra runtime dependencies, npm, or build step.
 
-Both node IDs, input declarations, socket order, mathematical behavior and summary output remain unchanged. `resolution_math.py` is identical to v0.2. Each node now returns `{"result": original_tuple, "ui": {"krea_resolution": [payload]}}`. `WEB_DIRECTORY` makes the small JS module available to ComfyUI. The module creates a non-serialized display-only DOM widget for each of our nodes. The latest backend message is displayed, with a schema version check; no live input inspection. A cached result may be replayed; this is not proof the node ran again. Changes to widgets, upstream links or model selection do not automatically invalidate the display. Always read it as the last backend result, not a prediction or current verified input state. Reload may clear the readout, and it may also be restored from ComfyUI's execution history depending on the frontend. It is not saved as a widget value by our extension. If the panel is clipped, enlarge the node or scroll. A UI failure does not change socket calculations; use the summary socket as fallback.
+## What's changed
+Both Python nodes, their payloads, registration IDs, socket order, shared math and backend tests are unchanged from v0.3. The frontend now displays metric tiles, a prominent target or resize factor, a proportional SVG diagram, and controller advisories. All panels remain display-only and non-serialized. A single scoped CSS stylesheet is loaded relative to the JS module URL, once per page. No global prototype edits or polling.
 
-## Test
-From the package directory: `python -m unittest discover -s tests` (uses only standard library). Optional JavaScript mock test: `node tests/test_readout.cjs` (Node.js only for development). These do not exercise the actual installed ComfyUI browser or GPU. In ComfyUI, open the original v0.2 workflow and check outputs, run both nodes with two model scales, test two instances, change target and queue, save and reopen workflow, test unchanged cached runs and check console. Check frontend in the browser devtools console, backend in the Python console. If needed, temporarily remove WEB_DIRECTORY export to disable the frontend and use the summary socket.
+- `web/resolution_readout.js`: DOM structure, payload validation, numeric formatting, SVG diagram, ComfyUI hooks, panel height/width defaults.
+- `web/resolution_dashboard.css`: colors (custom properties), typography, spacing, borders, grid layout, SVG styling. Selectors apply only inside `.krea-dashboard`.
+- `tests/test_readout.cjs`: frontend test doubles for the extension lifecycle, payload rejection, independent instances, proportional geometry and advisory styles.
 
-Use original IMAGE and model as controller inputs; connect explicit target_width and target_height to native Upscale Image (Lanczos, crop disabled). The 16384 target edge policy and 1 GB intermediate advisory are unchanged. Megapixels are per image; RGB float32 intermediate buffer estimate covers whole batch, not peak memory. Advisory is not a memory guard. All numeric calculations remain on the Python side. No license selected yet; development package, not a public release.
+### Design notes
+SVG rectangles use one drawing scale across all three stages, preserving both relative dimensions and individual aspect ratios. The calculator has no image input and depicts normalized square reference canvases, not actual dimensions. The controller uses actual source dimensions and calculated intermediate/target dimensions; it does not measure downstream output. Numbers are rounded for readability only; sockets retain full Python precision. The controller flags the backend's additional advisories in amber. The memory estimate is a single RGB float32 intermediate tensor for the whole batch; it is not a peak-memory estimate or an execution guard. Native resolution widgets remain visible intentionally; hiding linked or serialized widgets requires live compatibility testing. The mode displayed refers to the last backend result, not a changed widget value. All three target inputs are still present; only the selected mode is used by Python.
 
-References: https://docs.comfy.org/custom-nodes/js/javascript_overview ; https://docs.comfy.org/custom-nodes/js/javascript_hooks ; https://github.com/Comfy-Org/ComfyUI_frontend/blob/main/src/scripts/domWidget.ts ; https://github.com/Comfy-Org/ComfyUI_frontend/blob/main/docs/WIDGET_SERIALIZATION.md
+## Test Process (Note for G.H.)
+Run `python -m unittest discover -s tests` from the package folder. Optional JS tests: `node tests/test_readout.cjs` (Node.js only needed for tests). Real browser layout was additionally checked in a standalone Chromium harness with a simulated ComfyUI app and stylesheet loaded from a data URL; this does not verify the actual ComfyUI static file route or node geometry. Live integration remains required.
+
+1. Open workflow and queue both nodes; verify all sockets still work and CSS loads.
+2. Remacri 4× → 1.5×: calculator factor 0.375; normalized diagram sizes 1:4:1.5.
+3. 512×512 → 3840 long edge, Remacri: controller target 3840×3840, intermediate 2048×2048, factor 1.875.
+4. Test portrait and ultrawide inputs; compare diagram orientation and scale with dimensions.
+5. RealESRGAN 2× → 4×: factor 2. Test same-scale and downsample modes too.
+6. For a memory advisory, test the controller standalone with Load Image and Load Upscale Model but no actual upscale node. Avoid expensive processing merely to exercise a warning. Example: batch 2 of 2728×1536 with native 4× gives 1.609 GB estimate.
+7. Change a target without queueing: last result must remain explicitly not live. Queue to update. Test unchanged cached runs, independent instances, save/reopen, resize and collapse/expand.
+8. Check F12 browser console and Network tab for JS/CSS load failures. Python console diagnoses backend errors. If styling fails, summary socket remains available. No live upstream detection yet; v0.5 research.
+
+Use original IMAGE and model as controller inputs; connect explicit target_width and target_height to native Upscale Image (Lanczos, crop disabled). Target edge policy (16384) and advisory threshold (1 GB) remain unchanged. No distribution license selected yet; development package, not public release.
+
+References: https://docs.comfy.org/custom-nodes/js/javascript_hooks ; https://github.com/Comfy-Org/ComfyUI_frontend/blob/main/src/lib/litegraph/src/widgets/BaseWidget.ts
