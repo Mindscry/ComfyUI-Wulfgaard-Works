@@ -9,4 +9,6 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     'KREAStudioUpscaleCalculator': 'Upscale Calculator (KREA Studio)',
     'KREAStudioResolutionController': 'Resolution Controller (KREA Studio)',
 }
-__all__ = ['NODE_CLASS_MAPPINGS', 'NODE_DISPLAY_NAME_MAPPINGS']
+# ComfyUI serves JavaScript files from this directory to the browser.
+WEB_DIRECTORY = './web'
+__all__ = ['NODE_CLASS_MAPPINGS', 'NODE_DISPLAY_NAME_MAPPINGS', 'WEB_DIRECTORY']

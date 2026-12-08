@@ -30,4 +30,18 @@ class KREAUpscaleCalculator:
                    f"Resize: {factor:.6g} ({factor:.6g}× intermediate) | "
                    f"Final pixels: approximately {pixels:g}×")
         print(f"[KREA Studio] {summary}")
-        return (factor, native, desired, pixels, summary)
+        # Preserve the original output tuple and its socket order.
+        result = (factor, native, desired, pixels, summary)
+
+        # UI data is separate from graph outputs. ComfyUI expects each UI
+        # field to contain a list (it can merge results across executions).
+        payload = {
+            "schema_version": 1,
+            "kind": "calculator",
+            "native_scale": native,
+            "desired_scale": desired,
+            "resize_factor": factor,
+            "pixel_multiplier": pixels,
+            "summary": summary,
+        }
+        return {"result": result, "ui": {"krea_resolution": [payload]}}

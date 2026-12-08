@@ -56,5 +56,44 @@ class KREAResolutionController:
         if not 0.01 <= factor <= 8.0:
             summary += '\nAdvisory: Factor outside ImageScaleBy widget range; use explicit dimensions.'
         print(f'[KREA Studio] {summary}')
-        return (tw, th, factor, native, output_mp, iw, ih, intermediate_mp,
-                summary, gb, width, height, source_mp, batch, aspect)
+        # Socket outputs remain identical to v0.2.
+        result = (tw, th, factor, native, output_mp, iw, ih, intermediate_mp,
+                  summary, gb, width, height, source_mp, batch, aspect)
+
+        # Named values form a small, JSON-compatible message for the browser.
+        # No model weights or image pixels are sent through this UI channel.
+        advisories = []
+        if factor < 1.0:
+            advisories.append("Downsample the model output.")
+        elif factor > 1.0:
+            advisories.append("Additional conventional resizing required.")
+        else:
+            advisories.append("Target matches the native model scale.")
+        if gb >= 1.0:
+            advisories.append("Intermediate RGB float32 tensor alone is at least 1 GB.")
+        if not 0.01 <= factor <= 8.0:
+            advisories.append("Factor outside ImageScaleBy widget range; use explicit dimensions.")
+
+        payload = {
+            "schema_version": 1,
+            "kind": "controller",
+            "source_width": width,
+            "source_height": height,
+            "source_megapixels": source_mp,
+            "aspect_ratio": aspect,
+            "batch_size": batch,
+            "resolution_mode": resolution_mode,
+            "desired_scale": scale,
+            "native_scale": native,
+            "resize_factor": factor,
+            "target_width": tw,
+            "target_height": th,
+            "output_megapixels": output_mp,
+            "intermediate_width": iw,
+            "intermediate_height": ih,
+            "intermediate_megapixels": intermediate_mp,
+            "intermediate_buffer_gb": gb,
+            "advisories": advisories,
+            "summary": summary,
+        }
+        return {"result": result, "ui": {"krea_resolution": [payload]}}

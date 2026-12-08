@@ -1,21 +1,13 @@
-# KREA Studio custom nodes v0.2
+# KREA Studio custom nodes v0.3 — frontend bridge
 
-No additional dependencies.
+## Installation
+Stop ComfyUI and back up v0.2 outside custom_nodes. Copy this package's contents into the existing ComfyUI-KREA-Studio directory; preserve local Git metadata. If you have annotated files locally, merge changes instead of overwriting them (see `v0.2-to-v0.3.patch`). Restart ComfyUI, then reload the browser (Ctrl+F5). No additional runtime dependencies, npm installation or build step.
 
-The existing calculator retained its identifier, widgets and socket order. The new Resolution Controller accepts the original IMAGE and the same UPSCALE_MODEL as the native model upscaler.
+Both node IDs, input declarations, socket order, mathematical behavior and summary output remain unchanged. `resolution_math.py` is identical to v0.2. Each node now returns `{"result": original_tuple, "ui": {"krea_resolution": [payload]}}`. `WEB_DIRECTORY` makes the small JS module available to ComfyUI. The module creates a non-serialized display-only DOM widget for each of our nodes. The latest backend message is displayed, with a schema version check; no live input inspection. A cached result may be replayed; this is not proof the node ran again. Changes to widgets, upstream links or model selection do not automatically invalidate the display. Always read it as the last backend result, not a prediction or current verified input state. Reload may clear the readout, and it may also be restored from ComfyUI's execution history depending on the frontend. It is not saved as a widget value by our extension. If the panel is clipped, enlarge the node or scroll. A UI failure does not change socket calculations; use the summary socket as fallback.
 
-Connect target_width and target_height to native Upscale Image (not Upscale Image By), select lanczos and crop disabled. Connect the native model-upscaled IMAGE to that resize node. Use only the selected resolution mode's widget; the others are ignored. The summary prints to console or can be wired to a text display. Queue a controller-only workflow to plan without executing the image upscaler.
+## Test
+From the package directory: `python -m unittest discover -s tests` (uses only standard library). Optional JavaScript mock test: `node tests/test_readout.cjs` (Node.js only for development). These do not exercise the actual installed ComfyUI browser or GPU. In ComfyUI, open the original v0.2 workflow and check outputs, run both nodes with two model scales, test two instances, change target and queue, save and reopen workflow, test unchanged cached runs and check console. Check frontend in the browser devtools console, backend in the Python console. If needed, temporarily remove WEB_DIRECTORY export to disable the frontend and use the summary socket.
 
-- Megapixels are per image, decimal; buffer estimate is RGB float32 for the entire intermediate batch only, not peak memory.
-- The resize factor is nominal before rounding dimensions.
-- Target edges are limited to 16384 as a package policy, not a guarantee of memory safety.
+Use original IMAGE and model as controller inputs; connect explicit target_width and target_height to native Upscale Image (Lanczos, crop disabled). The 16384 target edge policy and 1 GB intermediate advisory are unchanged. Megapixels are per image; RGB float32 intermediate buffer estimate covers whole batch, not peak memory. Advisory is not a memory guard. All numeric calculations remain on the Python side. No license selected yet; development package, not a public release.
 
-No JavaScript yet. Model inspection happens at execution.
-
-From the package directory run `python -m unittest discover -s tests` for dependency-free tests with mock image/model descriptors.
-
-Live ComfyUI integration still requires testing.
-
-No license selected yet; development package, not a public release. Need to read and understand modern licensing- I haven't read one in like 15 years.
-
-(This is snowballing; I might want to consider a rebrand away from "KREA" because my math would work fine on anything.)
+References: https://docs.comfy.org/custom-nodes/js/javascript_overview ; https://docs.comfy.org/custom-nodes/js/javascript_hooks ; https://github.com/Comfy-Org/ComfyUI_frontend/blob/main/src/scripts/domWidget.ts ; https://github.com/Comfy-Org/ComfyUI_frontend/blob/main/docs/WIDGET_SERIALIZATION.md
