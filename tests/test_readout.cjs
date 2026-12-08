@@ -15,11 +15,13 @@ const head = new Element('head');
 const document = {head, createElement: t => new Element(t), createElementNS: (_,t) => new Element(t),
     getElementById: id => head.children.find(e => e.id === id)};
 let extension;
+const timers=new Map(); let timerId=0;
+const tick=()=>{for(const fn of timers.values()) fn();};
 const app = {registerExtension(value) {extension=value;}};
 const source = fs.readFileSync(path.join(__dirname,'../web/resolution_readout.js'),'utf8');
-vm.runInNewContext(source.replace(/^import .*;\r?\n/,'').replaceAll('import.meta.url','"http://localhost/extensions/KREA/resolution_readout.js"'), {app,document,console:{warn(){}},URL});
+vm.runInNewContext(source.replace(/^import .*;\r?\n/,'').replaceAll('import.meta.url','"http://localhost/extensions/KREA/resolution_readout.js"'), {app,document,console:{warn(){}},URL,setInterval(fn){timers.set(++timerId,fn);return timerId;},clearInterval(id){timers.delete(id);}});
 function makeNode(comfyClass) {
-    return {comfyClass,size:[200,200],calls:0,widgets:[],onExecuted(){this.calls++;},
+    return {comfyClass,size:[200,200],calls:0,widgets:[],graph:{},onExecuted(){this.calls++;},
         addDOMWidget(name,type,panel,options){const widget={name,panel,options};this.widgets.push(widget);return widget;},
         computeSize(){return [340,500];},setSize(size){this.size=size;}};
 }
@@ -47,4 +49,31 @@ controller.onExecuted({krea_resolution:[{...data,source_width:1024,source_height
 const r=descendants(cp,'rect'); assert.equal(Number(r[0].attributes.width)/Number(r[0].attributes.height),2);
 assert.equal(Number(r[1].attributes.width)/Number(r[0].attributes.width),4);
 assert.match(cp.textContent,/Downsample/); assert.ok(descendants(cp,'div').some(e=>e.className==='ks-advisory ks-warning'));
-console.log('JS mock tests passed');
+// Live preview from submitted loader context, not guessed model names.
+const loader={comfyClass:'UpscaleModelLoader',id:1,mode:0,widgets:[{name:'model_name',value:'Remacri'}]};
+const image={comfyClass:'LoadImage',id:2,mode:0,widgets:[{name:'image',value:'wide.png'}]};
+const live=makeNode('KREAStudioResolutionController');
+const nativeWidget=(name,value)=>({name,value,hidden:false,visibility:{suppression:{}}});
+live.widgets=[nativeWidget('resolution_mode','Scale'),nativeWidget('target_scale',1),nativeWidget('target_megapixels',4),nativeWidget('target_long_edge',3840)];
+live.inputs=[{name:'upscale_model',link:1},{name:'image',link:2}];
+live.getInputNode=i=>[loader,image][i];
+live.color='#f00';live.bgcolor='#333';live.title='My custom title';
+extension.nodeCreated(live);const lp=live.widgets.at(-1).panel;
+const context={upscale_model:{id:'1',value:'Remacri'},image:{id:'2',value:'wide.png'}};
+const wide={...data,loader_context:context,settings:{resolution_mode:'Scale',target_scale:1,target_megapixels:4,target_long_edge:3840},source_width:5442,source_height:1530,source_megapixels:8.32626,aspect_ratio:'907:255',intermediate_width:21768,intermediate_height:6120,intermediate_megapixels:133.22016,intermediate_buffer_gb:1.59864192,target_width:5442,target_height:1530,output_megapixels:8.32626,resolution_mode:'Scale',desired_scale:1,resize_factor:.25,advisories:['Downsample the model output.','Intermediate RGB float32 tensor alone is at least 1 GB.']};
+live.onExecuted({krea_resolution:[wide]});assert.match(lp.textContent,/Last backend result/);assert.equal(live.widgets[2].hidden,true);assert.equal(live.widgets[1].hidden,false);
+live.widgets[1].value=.25;tick();assert.match(lp.textContent,/Live estimate/);assert.match(lp.textContent,/1360 × 382/);assert.match(lp.textContent,/0.0625/);
+live.widgets[0].value='Megapixels';tick();assert.match(lp.textContent,/3772 × 1060/);assert.equal(live.widgets[1].hidden,true);assert.equal(live.widgets[2].hidden,false);
+live.widgets[0].value='Long Edge';tick();assert.match(lp.textContent,/3840 × 1080/);
+live.widgets[0].value='Scale';live.widgets[1].value=4;tick();assert.match(lp.textContent,/Invalid target/);assert.match(lp.textContent,/21768 × 6120/);assert.doesNotMatch(lp.textContent,/Last backend result/);
+loader.widgets[0].value='RealESRGAN';tick();assert.match(lp.textContent,/Invalid target/);live.widgets[1].value=1;tick();assert.match(lp.textContent,/Inputs changed/);assert.doesNotMatch(lp.textContent,/1.599 GB/);
+loader.widgets[0].value='Remacri';tick();assert.match(lp.textContent,/Last backend result/);
+image.widgets[0].value='new.png';tick();assert.match(lp.textContent,/Inputs changed/);image.widgets[0].value='wide.png';tick();
+live.inputs.push({name:'target_scale',link:3});tick();assert.match(lp.textContent,/Live preview unavailable/);assert.equal(live.widgets[1].hidden,false);
+live.inputs.pop();live.widgets[1].value=2;tick();assert.match(lp.textContent,/10884 × 3060/);
+assert.equal(live.color,'#f00');assert.equal(live.bgcolor,'#333');assert.equal(live.title,'My custom title');
+const before=timers.size;live.onRemoved();assert.equal(timers.size,before-1);assert.equal(live.widgets[2].hidden,false);
+// Calculator live preview-- independent.
+const lc=makeNode('KREAStudioUpscaleCalculator');lc.inputs=[{name:'upscale_model',link:1}];lc.getInputNode=()=>loader;lc.widgets=[nativeWidget('desired_scale','1.5×')];extension.nodeCreated(lc);
+lc.onExecuted({krea_resolution:[{...payload,loader_context:{upscale_model:context.upscale_model},settings:{desired_scale:'1.5×'}}]});lc.widgets[0].value='2×';tick();assert.match(lc.widgets[1].panel.textContent,/Live estimate/);assert.match(lc.widgets[1].panel.textContent,/0.5/);
+console.log('JS mock tests passed (including live preview, stale state, ties-to-even, visibility, cleanup and color preservation)');

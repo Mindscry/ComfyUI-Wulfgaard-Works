@@ -6,9 +6,9 @@ def native_scale(model):
     try:
         scale = float(model.scale)
     except (AttributeError, TypeError, ValueError, OverflowError) as exc:
-        raise ValueError('KREA: Model has no readable native scale.') from exc
+        raise ValueError('Wulfgaard: Model has no readable native scale.') from exc
     if not math.isfinite(scale) or scale <= 0:
-        raise ValueError('KREA: Native model scale must be finite and positive.')
+        raise ValueError('Wulfgaard: Native model scale must be finite and positive.')
     return scale
 
 
@@ -30,9 +30,9 @@ def dimensions(width, height, mode, scale, mp, edge):
     elif mode == 'Long Edge':
         scale = edge / max(width, height)
     elif mode != 'Scale':
-        raise ValueError(f'KREA: Unknown resolution mode: {mode}')
+        raise ValueError(f'Wulfgaard: Unknown resolution mode: {mode}')
     if not math.isfinite(scale) or scale <= 0:
-        raise ValueError('KREA: Target scale must be finite and positive.')
+        raise ValueError('Wulfgaard: Target scale must be finite and positive.')
     tw, th = max(1, round(width * scale)), max(1, round(height * scale))
     if mode == 'Long Edge':
         if width >= height:

@@ -1,3 +1,4 @@
+from .preview_context import direct_loader_context
 from .resolution_math import (
     native_scale, resize_factor, megapixels, buffer_gb, dimensions,
 )
@@ -13,29 +14,29 @@ class KREAResolutionController:
             'target_scale': ('FLOAT', {'default': 2.0, 'min': 0.01, 'max': 8.0, 'step': 0.01}),
             'target_megapixels': ('FLOAT', {'default': 4.0, 'min': 0.01, 'max': 256.0, 'step': 0.01}),
             'target_long_edge': ('INT', {'default': 3840, 'min': 1, 'max': 16384}),
-        }}
+        }, "hidden": {"prompt": "PROMPT", "unique_id": "UNIQUE_ID"}}
 
     RETURN_TYPES = ('INT', 'INT', 'FLOAT', 'FLOAT', 'FLOAT', 'INT', 'INT', 'FLOAT', 'STRING', 'FLOAT', 'INT', 'INT', 'FLOAT', 'INT', 'STRING')
     RETURN_NAMES = ('target_width', 'target_height', 'resize_factor', 'native_scale', 'output_megapixels', 'intermediate_width', 'intermediate_height', 'intermediate_megapixels', 'summary', 'intermediate_buffer_gb', 'source_width', 'source_height', 'source_megapixels', 'batch_size', 'aspect_ratio')
     FUNCTION = 'calculate'
-    CATEGORY = 'KREA Studio/Resolution'
+    CATEGORY = 'Wulfgaard Works/Resolution'
     OUTPUT_NODE = True
 
     def calculate(self, image, upscale_model, resolution_mode,
-                  target_scale, target_megapixels, target_long_edge):
+                  target_scale, target_megapixels, target_long_edge, prompt=None, unique_id=None):
         if len(image.shape) != 4:
-            raise ValueError('KREA: Expected IMAGE shape [batch, height, width, channels].')
+            raise ValueError('Wulfgaard: Expected IMAGE shape [batch, height, width, channels].')
         batch, height, width, channels = map(int, image.shape)
         if min(batch, height, width, channels) <= 0:
-            raise ValueError('KREA: Image dimensions must be positive.')
+            raise ValueError('Wulfgaard: Image dimensions must be positive.')
         native = native_scale(upscale_model)
         tw, th, scale = dimensions(width, height, resolution_mode,
                                    target_scale, target_megapixels, target_long_edge)
         iw, ih = round(width * native), round(height * native)
         if min(iw, ih) <= 0:
-            raise ValueError('KREA: Invalid intermediate dimensions.')
+            raise ValueError('Wulfgaard: Invalid intermediate dimensions.')
         if max(tw, th) > 16384:
-            raise ValueError('KREA: Target exceeds the controller limit of 16384 pixels per edge.')
+            raise ValueError('Wulfgaard: Target exceeds the controller limit of 16384 pixels per edge.')
         factor = resize_factor(scale, native)
         source_mp = megapixels(width, height)
         output_mp = megapixels(tw, th)
@@ -55,12 +56,10 @@ class KREAResolutionController:
             summary += '\nAdvisory: Intermediate image tensor alone is at least 1 GB.'
         if not 0.01 <= factor <= 8.0:
             summary += '\nAdvisory: Factor outside ImageScaleBy widget range; use explicit dimensions.'
-        print(f'[KREA Studio] {summary}')
-        # Socket outputs remain identical to v0.2.
+        print(f'[Wulfgaard Works] {summary}')
         result = (tw, th, factor, native, output_mp, iw, ih, intermediate_mp,
                   summary, gb, width, height, source_mp, batch, aspect)
 
-        # Named values form a small, JSON-compatible message for the browser.
         # No model weights or image pixels are sent through this UI channel.
         advisories = []
         if factor < 1.0:
@@ -77,6 +76,9 @@ class KREAResolutionController:
         payload = {
             "schema_version": 1,
             "kind": "controller",
+            "loader_context": direct_loader_context(prompt, unique_id, "controller"),
+            "settings": {"resolution_mode": resolution_mode, "target_scale": target_scale,
+                         "target_megapixels": target_megapixels, "target_long_edge": target_long_edge},
             "source_width": width,
             "source_height": height,
             "source_megapixels": source_mp,
