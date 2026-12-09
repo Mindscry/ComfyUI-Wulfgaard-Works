@@ -153,7 +153,6 @@ def print_banner(pack_name='Wulfgaard Nodes', version='dev', node_count=0,
         stream.flush()
     except Exception:
         # Nonessential output must not disrupt the host application.
-        # This is cup-rattling and fluff, not function.
         try:
             stream.write(f'Wulfgaard Works | {pack_name} v{version} | {node_count} nodes\n')
         except Exception:

@@ -14,7 +14,7 @@ export function requestedHeight(policy, natural, current, cap = ADAPTIVE_MAX) {
     return policy === "Auto-Fit" ? Math.max(MIN_PANEL, natural) : null;
 }
 
-// Node-local layout controller. Header and maker sig remain outside the
+// Node-local layout controller. Header and maker's signature remain outside the
 // scroll region. Measure intrinsic content in CSS pixels (not zoomed bounds).
 export function createLayout(node, panel, initialHeight, minWidth) {
     const key = "wulfgaard.layout";
@@ -41,6 +41,7 @@ export function createLayout(node, panel, initialHeight, minWidth) {
         const content = body.children[0].offsetHeight;
         if (!Number.isFinite(content) || content <= 0) return null;
         // Current non-scroll region includes padding, borders, header and footer.
+        // 12px allowance empirically validated on GHOST II (Matt, v0.6).
         return Math.ceil(panel.clientHeight - body.clientHeight + content + 12);
     }
     function fit(wanted, growOnly = false) {
@@ -110,5 +111,6 @@ export function createLayout(node, panel, initialHeight, minWidth) {
             } finally { minimum = MIN_PANEL; }
         },
         dispose() { disposed = true; },
+        resume() { disposed = false; measurement = null; },
     };
 }

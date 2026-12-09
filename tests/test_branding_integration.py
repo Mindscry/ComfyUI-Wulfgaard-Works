@@ -53,7 +53,7 @@ class BrandingIntegrationTests(unittest.TestCase):
     def test_live_banner_uses_version_and_registered_count(self):
         module, text = self.load_package()
         self.assert_contract(module)
-        self.assertEqual(module.__version__, '0.6.0')
+        self.assertEqual(module.__version__, '0.7.0')
         self.assertIn(f'Resolution  v{module.__version__}  |  '
                       f'{len(module.NODE_CLASS_MAPPINGS)} nodes', text)
         self.assertEqual(text.count('W U L F G A A R D'), 1)

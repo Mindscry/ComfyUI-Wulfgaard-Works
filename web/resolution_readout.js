@@ -3,6 +3,8 @@ import { element, tile, grid, hero, advisory, header, loadStylesheet } from "./s
 import { fmt, mp, dims, percent } from "./shared/formatting.js";
 import { registerPreferences, preferences } from "./shared/settings.js";
 import { createLayout } from "./shared/layout.js";
+import { observeInstrument, instrumentVisible, instrumentError } from "./shared/lifecycle.js";
+import { loaderOrigin, dependencySnapshot } from "./shared/dependencies.js";
 
 registerPreferences(app);
 
@@ -19,6 +21,7 @@ const PANEL_HEIGHT = { calculator: 355, controller: 515 };
 const MIN_WIDTH = 340;
 
 // Validate the incoming interface contract before we touch the display.
+// This is display validation, not a second implementation of Python math.
 function validate(data, kind) {
     if (!data || data.schema_version !== 1 || data.kind !== kind) return false;
     const numbers = kind === "calculator" ?
@@ -109,7 +112,7 @@ function localValue(node, name) {
 function directLoader(node, name, classType, widgetName) {
     const index = inputIndex(node, name);
     if (index < 0 || !linked(node, name)) return null;
-    const upstream = node.getInputNode?.(index);
+    const upstream = loaderOrigin(node, index);
     if (!upstream || upstream.comfyClass !== classType || (upstream.mode ?? 0) !== 0) return null;
     const value = localValue(upstream, widgetName);
     return typeof value === "string" ? { id: String(upstream.id), value } : null;
@@ -205,7 +208,8 @@ app.registerExtension({
         });
         widget.serialize = false;
         initialized.add(node);
-        let last = null, count = 0, signature = null;
+        let last = null, count = 0, signature = null, baseline = null, failed = false, dismissedError = null;
+        let attached = true;
         const hiddenByUs = new Set();
         function showEmpty(title, message, state = "") {
             const prefs = preferences(app);
@@ -225,10 +229,18 @@ app.registerExtension({
             const prefs = preferences(app);
             contextualControls(node, kind, hiddenByUs, prefs.contextual);
             const context = readContext(node, kind), settings = readSettings(node, kind);
-            const next = JSON.stringify([context, settings, prefs]);
+            const snapshot = last && (count > 1 || !last.loader_context || !settings) ? dependencySnapshot(node) : null;
+            const nativeError = instrumentError(app, node);
+            if (!nativeError) dismissedError = null;
+            const error = nativeError?.key === dismissedError ? null : nativeError;
+            const next = JSON.stringify([context, settings, prefs, snapshot, error]);
             if (!force && signature === next) return;
             signature = next;
-            if (!last) showEmpty("Awaiting execution", "Queue the node to inspect its connected inputs.");
+            if (error) {
+                last = null; baseline = null; failed = true;
+                showEmpty("Calculation failed", error.message + " See ComfyUI's error details; queue again after correcting the input.", "invalid");
+            } else if (failed) showEmpty("Awaiting successful execution", "Previous calculation failed. Queue again to obtain a new result.", "stale");
+            else if (!last) showEmpty("Awaiting execution", "Queue the node to inspect its connected inputs.");
             else if (last.loader_context && !sameContext(context, last.loader_context, kind)) {
                 // The final edge limit depends on source dimensions, not the model.
                 // If only the model changed, an invalid target can still be flagged
@@ -244,6 +256,8 @@ app.registerExtension({
                     }
                 }
                 showEmpty("Inputs changed · stale", "Source or model connection/selection changed. Queue to inspect the actual input objects.", "stale");
+            } else if ((count > 1 || !last.loader_context || !settings) && baseline !== null && snapshot !== baseline) {
+                showEmpty("Dependencies changed · stale", "An observed upstream selection or connection changed. Queue to update; indirect inputs cannot be verified from the browser.", "stale");
             } else if (count > 1 || !last.loader_context || !settings) {
                 // Never assume a linked widget or indirect upstream graph is unchanged.
                 showData(last, false);
@@ -261,17 +275,21 @@ app.registerExtension({
         const previous = node.onExecuted;
         node.onExecuted = function (message) {
             previous?.apply(this, arguments);
+            if (!attached) return;
             const entries = message?.krea_resolution;
             if (!Array.isArray(entries) || !entries.length) return;
             const data = entries[entries.length - 1];
-            last = null;
+            last = null; baseline = null; failed = false;
             if (data?.schema_version !== 1 || data.kind !== kind) {
                 showEmpty("Unsupported result format", "Check that the Python and JS versions match.", "invalid");
                 return;
             }
             try {
                 if (!validate(data, kind)) throw Error("Invalid resolution payload");
-                last = data; count = entries.length;
+                last = data; count = entries.length; baseline = dependencySnapshot(node);
+                // A fresh successful result supersedes an already displayed error
+                // even if the host has not cleared its last-error record yet.
+                dismissedError = instrumentError(app, node)?.key ?? null;
                 refresh(true);
             } catch (error) {
                 last = null;
@@ -279,18 +297,33 @@ app.registerExtension({
                 console.warn("[Wulfgaard Works] Dashboard error", error);
             }
         };
-        // One small local observation loop per node, only while attached to a
-        // graph. No network requests, model loading or global graph patching.
-        // This also detects dropdown edits when a frontend skips widget callbacks.
-        const timer = setInterval(() => {
-            if (node.graph) {
-                try { refresh(); layout.update(preferences(app).sizing); } catch (error) { console.warn("[Wulfgaard Works] Preview unavailable", error); }
-            }
-        }, 250);
+        // Shared clock, node-local subscription. Skip background graphs; only
+        // re-render when the observed state changes. No network requests.
+        let unsubscribe = null;
+        const observe = () => {
+            if (unsubscribe) return;
+            unsubscribe = observeInstrument(() => {
+                if (instrumentVisible(app, node)) {
+                    refresh(); layout.update(preferences(app).sizing);
+                }
+            });
+        };
+        observe();
+        const added = node.onAdded;
+        node.onAdded = function () {
+            const result = added?.apply(this, arguments);
+            // A host may reattach the same instance (e.g. undo). The display
+            // is still ours, but old execution data is not restored.
+            if (!unsubscribe) { attached = true; layout.resume(); observe(); refresh(true); }
+            return result;
+        };
         const removed = node.onRemoved;
         node.onRemoved = function () {
-            clearInterval(timer);
+            attached = false;
+            unsubscribe?.(); unsubscribe = null;
             layout.dispose();
+            last = null; baseline = null; failed = false; dismissedError = null;
+            count = 0; signature = null;
             for (const w of hiddenByUs) w.hidden = false;
             hiddenByUs.clear();
             return removed?.apply(this, arguments);

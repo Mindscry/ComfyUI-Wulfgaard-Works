@@ -9,6 +9,7 @@ export function loadStylesheet() {
     document.head.append(link);
 }
 
+// Small reusable HTML building blocks. textContent treats data as text, not HTML.
 export function element(tag, className, text) {
     const el = document.createElement(tag);
     el.className = className;

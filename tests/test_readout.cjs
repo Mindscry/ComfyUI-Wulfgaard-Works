@@ -19,7 +19,7 @@ const timers=new Map(); let timerId=0;
 const tick=()=>{for(const fn of timers.values()) fn();};
 const settings = new Map(); let settingsExtension;
 const app = {registerExtension(value) {if(value.settings) settingsExtension=value; else extension=value;}, extensionManager:{setting:{get:id=>settings.get(id)}}};
-const files=['shared/components.js','shared/formatting.js','shared/settings.js','shared/layout.js','resolution_readout.js'];
+const files=['shared/components.js','shared/formatting.js','shared/settings.js','shared/layout.js','shared/lifecycle.js','shared/dependencies.js','resolution_readout.js'];
 const source = files.map(f=>fs.readFileSync(path.join(__dirname,'../web',f),'utf8')
     .replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'')
     .replaceAll('import.meta.url',JSON.stringify('http://localhost/extensions/WW/'+f))).join('\n');
@@ -75,10 +75,10 @@ live.widgets[0].value='Scale';live.widgets[1].value=4;tick();assert.match(lp.tex
 loader.widgets[0].value='RealESRGAN';tick();assert.match(lp.textContent,/Invalid target/);live.widgets[1].value=1;tick();assert.match(lp.textContent,/Inputs changed/);assert.doesNotMatch(lp.textContent,/1.599 GB/);
 loader.widgets[0].value='Remacri';tick();assert.match(lp.textContent,/Last backend result/);
 image.widgets[0].value='new.png';tick();assert.match(lp.textContent,/Inputs changed/);image.widgets[0].value='wide.png';tick();
-live.inputs.push({name:'target_scale',link:3});tick();assert.match(lp.textContent,/Live preview unavailable/);assert.equal(live.widgets[1].hidden,false);
+live.inputs.push({name:'target_scale',link:3});tick();assert.match(lp.textContent,/Dependencies changed/);assert.equal(live.widgets[1].hidden,false);
 live.inputs.pop();live.widgets[1].value=2;tick();assert.match(lp.textContent,/10884 × 3060/);
 assert.equal(live.color,'#f00');assert.equal(live.bgcolor,'#333');assert.equal(live.title,'My custom title');
-const before=timers.size;live.onRemoved();assert.equal(timers.size,before-1);assert.equal(live.widgets[2].hidden,false);
+const before=timers.size;live.onRemoved();assert.equal(timers.size,before);assert.equal(live.widgets[2].hidden,false);
 // Calculator live preview independently.
 const lc=makeNode('KREAStudioUpscaleCalculator');lc.inputs=[{name:'upscale_model',link:1}];lc.getInputNode=()=>loader;lc.widgets=[nativeWidget('desired_scale','1.5×')];extension.nodeCreated(lc);
 lc.onExecuted({krea_resolution:[{...payload,loader_context:{upscale_model:context.upscale_model},settings:{desired_scale:'1.5×'}}]});lc.widgets[0].value='2×';tick();assert.match(lc.widgets[1].panel.textContent,/Live estimate/);assert.match(lc.widgets[1].panel.textContent,/0.5/);
@@ -94,3 +94,37 @@ assert.equal(vm.runInNewContext('requestedHeight("Adaptive", 300, 500)',ctx),nul
 assert.equal(vm.runInNewContext('requestedHeight("Auto-Fit", 300, 500)',ctx),300);
 const options=[];simple.getExtraMenuOptions(null,options);assert.equal(options[1].content,'Wulfgaard Works layout');options[1].submenu.options[1].callback();assert.equal(simple.properties['wulfgaard.layout'],'Fixed');
 console.log('JS mock tests passed (including live preview, stale state, ties-to-even, visibility, cleanup and color preservation)');
+// v0.7: one shared clock, transparent built-in reroute, conservative unknowns. Fairly proud of this one.
+assert.equal(timers.size,1);
+settings.clear();
+const routed=makeNode('KREAStudioUpscaleCalculator'); routed.id=30;
+const rr={type:'Reroute',isVirtualNode:true,id:31,mode:0,inputs:[{link:2}],outputs:[{}],getInputNode:()=>loader};
+routed.inputs=[{name:'upscale_model',link:1}];routed.widgets=[nativeWidget('desired_scale','1.5×')];routed.getInputNode=()=>rr;
+extension.nodeCreated(routed);const rp=routed.widgets.at(-1).panel;
+routed.onExecuted({krea_resolution:[{...payload,loader_context:{upscale_model:context.upscale_model},settings:{desired_scale:'1.5×'}}]});
+routed.widgets[0].value='2×';tick();assert.match(rp.textContent,/Live estimate/);
+rr.getInputNode=()=>rr;tick();assert.match(rp.textContent,/Inputs changed/); // cycle bounded
+rr.getInputNode=()=>loader;tick();assert.match(rp.textContent,/Live estimate/);
+rr.mode=4;tick();assert.match(rp.textContent,/Inputs changed/);rr.mode=0;
+// Unknown processing never becomes a live estimate, but observable edits invalidate its history.
+const unknown=makeNode('KREAStudioResolutionController');unknown.id=40;const up={id:41,comfyClass:'SomeImageProcessor',widgets:[{name:'width',value:512}],inputs:[]};
+unknown.inputs=[{name:'image',link:5}];unknown.getInputNode=()=>up;extension.nodeCreated(unknown);const un=unknown.widgets.at(-1).panel;
+unknown.onExecuted({krea_resolution:[data]});assert.match(un.textContent,/Live preview unavailable/);up.widgets[0].value=1024;tick();assert.match(un.textContent,/Dependencies changed/);
+// Current workflow + exact node instance + exact type: same local IDs in other tabs are not errors.
+const sameId=makeNode('KREAStudioUpscaleCalculator');sameId.id=30;extension.nodeCreated(sameId);sameId.onExecuted({krea_resolution:[payload]});const sp=sameId.widgets.at(-1).panel;
+routed.graph.getNodeById=id=>String(id)==='30'?routed:null;
+app.extensionManager.workflow={activeWorkflow:{graph:routed.graph}};app.canvas={graph:routed.graph};
+app.extensionManager.lastExecutionError={prompt_id:'p1',node_id:'30',node_type:routed.comfyClass,exception_message:'KREA: test failure'};tick();
+assert.match(rp.textContent,/Calculation failed/);assert.doesNotMatch(rp.textContent,/Live estimate/);assert.doesNotMatch(sp.textContent,/Calculation failed/);
+app.extensionManager.lastExecutionError=null;tick();assert.match(rp.textContent,/Awaiting successful execution/);
+routed.onExecuted({krea_resolution:[{...payload,loader_context:{upscale_model:context.upscale_model},settings:{desired_scale:'1.5×'}}]});assert.match(rp.textContent,/Live estimate/);
+// Unrelated node/type and unavailable API cannot contaminate the dashboard.
+app.extensionManager.lastExecutionError={prompt_id:'p2',node_id:'30',node_type:'Other',exception_message:'wrong node'};tick();assert.doesNotMatch(rp.textContent,/Calculation failed/);
+app.extensionManager.lastExecutionError={prompt_id:'p3',node_id:'30',node_type:routed.comfyClass,exception_message:'failure again'};tick();assert.match(rp.textContent,/Calculation failed/);
+routed.onExecuted({krea_resolution:[payload]});assert.match(rp.textContent,/Last backend result/);tick();assert.doesNotMatch(rp.textContent,/Calculation failed/);
+// Background graphs do not update until visible.
+sameId.widgets[0].panel.children=[];tick();assert.equal(sp.children.length,0);app.canvas.graph=sameId.graph;settings.set('WulfgaardWorks.Layout.Emblem',false);tick();assert.match(sp.textContent,/Last backend result/);
+// All explicit removals release the shared clock. Removing twice is harmless.
+for(const n of [calc,fresh,controller,lc,simple,routed,unknown,sameId])n.onRemoved();assert.equal(timers.size,0);sameId.onRemoved();assert.equal(timers.size,0);
+sameId.onExecuted({krea_resolution:[payload]});sameId.onAdded();assert.equal(timers.size,1);assert.match(sp.textContent,/Awaiting execution/);sameId.onRemoved();assert.equal(timers.size,0);
+console.log('v0.7 reliability tests passed: shared clock, reroutes, cycles, indirect stale state, workflow isolation, error recovery, background pause, teardown');

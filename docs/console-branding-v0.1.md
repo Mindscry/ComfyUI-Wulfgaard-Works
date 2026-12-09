@@ -1,6 +1,6 @@
 # Wulfgaard Works | Console Branding v0.1
 
-A self-contained startup banner for ComfyUI node packages. The wolf is extracted from my original Wulfgaard Works emblem with a hand-traced alpha mask; the interior retains the original grayscale texture. The terminal maps use eight grayscale levels and 32, 40, or 48 pixels square. The default is 40 pixels (20 rows), rendered with ANSI 24-bit foreground/background colors and Unicode half-blocks. No runtime dependencies beyond Python's standard library.
+A self-contained startup banner for ComfyUI node packages. The wolf is extracted from the approved Wulfgaard Works emblem with a hand-traced alpha mask; the interior retains the original grayscale texture. The terminal maps use eight grayscale levels and 32, 40, or 48 pixels square. The default is 40 pixels (20 rows), rendered with ANSI 24-bit foreground/background colors and Unicode half-blocks. No runtime dependencies beyond Python's standard library.
 
 ## Preview before installing
 
@@ -12,7 +12,7 @@ python preview_banner.py --size 32
 python preview_banner.py --size 48
 ```
 
-If running from a terminal that supports ANSI but detects output as redirected, try `python preview_banner.py --size 40 --force-color`. Do not force colors for log files. Sample version and node count are deliberately illustrative; override with `--version`, `--nodes`, `--failed`. This was some crazy trial and error that we eventually sorted by leaning on the shoulders of giants. Thanks, LC.
+If running from a terminal that supports ANSI but detects output as redirected, try `python preview_banner.py --size 40 --force-color`. Do not force colors for log files. Sample version and node count are deliberately illustrative; override with `--version`, `--nodes`, `--failed`.
 
 ## Integration
 
@@ -40,7 +40,7 @@ The `failed_count` argument defaults to None, which omits the status line rather
 - `$env:WULFGAARD_FORCE_COLOR = '1'` forces ANSI for a known-compatible console when TTY detection fails. NO_COLOR still takes priority.
 - Remove a setting with `Remove-Item Env:WULFGAARD_FORCE_COLOR` (or the corresponding variable).
 
-The banner chooses a smaller map or stacked layout when the console is narrow. With redirected stdout or unsupported encoding it uses plain text. Windows console VT support is attempted through the standard library. Actual Windows/ComfyUI terminal behavior still needs a local smoke test; this package was tested in Linux, not in the live node pack. Currently leans on an assumed monospaced font with half-block glyphs and approximately 2:1 character height/width.
+The banner chooses a smaller map or stacked layout when the console is narrow. With redirected stdout or unsupported encoding it uses plain text. Windows console VT support is attempted through the standard library. Actual Windows/ComfyUI terminal behavior still needs a local smoke test; this package was tested in Linux, not in the live node pack. Assumes a monospaced font with half-block glyphs and approximately 2:1 character height/width.
 
 ## Development-only tooling
 
@@ -52,6 +52,6 @@ python tools/generate_terminal_art.py
 python -m unittest -v
 ```
 
-`branding/wolf_pixels.py` contains the generated data; the runtime does not read PNG files or import Pillow. All nine included unit tests passed in the build environment (dimensions, sizes/alignment, compact mode, plain text, force/disable/no-color behavior, redirected output and failed stream).
+`branding/wolf_pixels.py` contains the generated data; the runtime does not read PNG files or import Pillow. All nine included unit tests passed in the build environment (dimensions, sizes/alignment, compact mode, plain text, force/disable/no-color behavior, redirected output and failed stream). The PNG preview is a simulation from the exact embedded pixel maps, not a screenshot of ComfyUI.
 
 Brand: Wulfgaard Works. Brass #B49A6C. Support: https://ko-fi.com/wulfgaard and https://github.com/sponsors/Mindscry.
