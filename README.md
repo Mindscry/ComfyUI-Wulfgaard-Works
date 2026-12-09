@@ -1,6 +1,9 @@
 # Wulfgaard Works — Resolution Instruments v0.7.0
 Modern technology. Old-fashioned craftsmanship.
 
+## Artwork tooling
+Terminal artwork generation is maintained separately in GLYPH. The node pack retains its embedded console pixel maps and frontend emblem; no GLYPH or Pillow installation is required. See [Console branding](docs/console-branding-v0.1.md).
+
 ## v0.7 — Interaction & Reliability
 - Incorporates my validated +12 pixel measurement allowance in `web/shared/layout.js`. The Chromium fixture now requires zero overflow for Auto-Fit and explicit Fit to Content on a Fixed node. Real ComfyUI sizing is still host-dependent.
 - `web/shared/lifecycle.js`: one shared 250 ms observation clock, weak references when available, explicit unsubscribe on removal, and re-subscription if the same instance is re-added. Observations skip inactive graphs when the visible graph is exposed. No network polling or global prototype patches. Older browsers without WeakRef rely on removal callbacks for cleanup. Host DOM widget recreation on undo/reload needs live testing.
@@ -29,7 +32,7 @@ From package root: `python -m unittest discover -s tests` and `python -m unittes
 - Compare Simple and Full side by side using 512×512 / Remacri and all three modes. Verify actual width and height, resize factor, live preview and warnings match. Simple has no summary socket; dashboard still has all calculations.
 - Check Settings → Wulfgaard Works, toggle preferences, restart browser and verify saved values. Set different node-local policies and save/reopen workflow to test override persistence. Test linked native controls with contextual visibility enabled/disabled.
 - Fixed: manually shorten a node and add warnings using a standalone planning workflow; confirm height stays put, header remains visible, and body scrolls without canvas zoom. Adaptive: add warnings and verify bounded growth; manually resize and ensure unchanged content does not repeatedly reset your height. Auto-Fit: change content/warnings and verify both growth and shrinkage. Test Fit to content now, pinned/collapsed nodes, narrow widths, and multiple instances.
-- Verify wolf mark, toggle signature/emblem, and check startup banner shows `Resolution v0.6.0 | 3 nodes` (spacing may differ). Remove force-color variable and try automatic detection.
+- Verify wolf mark, toggle signature/emblem, and check startup banner shows the current package version and `3 nodes` (spacing may differ). Remove force-color variable and try automatic detection.
 - Review browser F12 errors, save/reload, cached execution, delete/recreate. No actual large model upscale is required to test memory warnings. Use a standalone Load Image + Load Upscale Model + controller graph.
 
 ## Prior release notes
@@ -42,7 +45,7 @@ Modern technology. Old-fashioned craftsmanship.
 - The approved `branding/` module and its embedded pixel maps are unchanged. No new runtime dependencies. If branding import or rendering fails, node mappings remain available.
 - Use `python preview_banner.py --version 0.5.1 --nodes 2 --size 40` from the package root to preview the artwork. The standalone preview is a development utility with illustrative defaults (including a sample failure count); the live banner does not report untracked failures. The preview's default pack label differs from the live package label, `Resolution`.
 - For the exact live banner, start ComfyUI normally. If the host redirects stdout, a plain-text banner is expected. In a known ANSI-compatible terminal only, set `$env:WULFGAARD_FORCE_COLOR = '1'` before launching ComfyUI. `NO_COLOR` and `TERM=dumb` take precedence; `WULFGAARD_NO_BANNER=1` suppresses output entirely. Remove temporary environment variables after testing.
-- `assets/wolf.png`, `tools/generate_terminal_art.py`, `preview_banner.py`, `test_banner.py` and the original Marketing documentation/preview images under `docs/` are development resources. Pillow is only needed to regenerate pixel maps, never at startup. Do not regenerate approved art just to install this package.
+- Artwork generation originally used `assets/wolf.png` and `tools/generate_terminal_art.py`; these development resources were subsequently moved to GLYPH. `preview_banner.py` and `test_banner.py` remain in this package.
 - Run `python -m unittest discover -s tests`, `python -m unittest -v test_banner`, and optionally `node tests/test_readout.cjs` from the package root. Windows ComfyUI startup still requires a local smoke test.
 
 ## What's new in v0.5 (unchanged)
