@@ -4,7 +4,7 @@ The startup banner uses embedded grayscale pixel maps at 32, 40 or 48 pixels squ
 
 ## Preview
 
-From the package root, run `python preview_banner.py --version 0.7.0 --nodes 3 --size 40`. The preview uses illustrative pack and status labels; launch ComfyUI for the actual registration banner.
+From the package root, run `python preview_banner.py --version 0.7.1 --nodes 3 --size 40`. The preview uses illustrative pack and status labels; launch ComfyUI for the actual registration banner.
 
 ## Output controls
 

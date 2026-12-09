@@ -1,4 +1,4 @@
-# Wulfgaard Works — Resolution Instruments v0.7.0
+# Wulfgaard Works — Resolution Instruments v0.7.1
 Modern technology. Old-fashioned craftsmanship.
 
 ## Artwork tooling
