@@ -6,7 +6,8 @@ Modern technology. Old-fashioned craftsmanship.
 - `web/shared/lifecycle.js`: one shared 250 ms observation clock, weak references when available, explicit unsubscribe on removal, and re-subscription if the same instance is re-added. Observations skip inactive graphs when the visible graph is exposed. No network polling or global prototype patches. Older browsers without WeakRef rely on removal callbacks for cleanup. Host DOM widget recreation on undo/reload needs live testing.
 - `web/shared/dependencies.js`: recognizes native link reroutes and the built-in virtual `Reroute` node (bounded traversal, cycle guard, no cross-graph traversal, output-slot check when exposed). Live previews still require matching loader selections from the submitted backend prompt. Arbitrary processing nodes are never treated as transparent. For unsupported paths, a bounded snapshot of visible input connections and primitive widget values can detect some changes and withhold outdated results. It is not an execution fingerprint: depth, node count, widget count and string length are bounded, and file contents, dynamic values and subgraph internals may be invisible. Unknown or linked dependencies retain historical-only behavior; no speculative scale detection.
 - Node-local errors: reads the host's workflow-scoped `extensionManager.lastExecutionError` only when the active workflow owns the same graph and node object, with matching node ID and type. It does not listen to global execution-error events or route them by ID alone. When a matching error is observed, historical numbers are cleared and the error is displayed; recovery needs a successful result. Older hosts lacking the scoped API, nested subgraph errors, errors in other nodes, queue validation and cancellations remain with ComfyUI's native error interface. Actual host error scoping and cached-result delivery require live QA. No claim of complete prompt-ID correlation or immediate error detection.
-- No changes to branding artwork, Python nodes, native color/title overrides or user preferences. No new settings. No license/distribution changes in this release.
+- One change to branding artwork- I went with my original date for Wulfgaard, from some early python, C#, and SQL SSMS work I published and have since taken down. 
+- No changes to Python nodes, native color/title overrides or user preferences. No new settings. No license/distribution changes in this release.
 
 ### v0.7 local QA
 Run the three existing test commands below and optional Chromium test. Then on test box: test Fit to Content with multiple advisories; direct and native-rerouted loaders; arbitrary upstream resize/processing (historical-only, observed edits stale); an oversized target failure in a standalone controller; successful recovery; duplicate IDs in different tabs; background workflow switching; remove/undo/re-add and cached executions; save/reopen and settings persistence; check F12 and startup banner. Do not run an actual giant upscale to test an advisory. Verify error state against the native ComfyUI error panel; if the scoped error API is unavailable, retain native error handling and report the frontend version.
@@ -35,11 +36,6 @@ From package root: `python -m unittest discover -s tests` and `python -m unittes
 
 # Wulfgaard Works — Resolution Instruments v0.5.1
 Modern technology. Old-fashioned craftsmanship.
-
-## Installation / migration from KREA Studio v0.4
-1. Stop ComfyUI. Back up your existing `ComfyUI-KREA-Studio` package outside `custom_nodes`.
-2. Remove the old package directory from `custom_nodes` before installing the new `ComfyUI-Wulfgaard-Works` folder. Do not run both: they intentionally register the same internal node IDs.
-3. Restart the backend and hard-refresh the browser (Ctrl+F5). Existing graphs retain their IDs, sockets, widget order, and user titles/colors. Old saved display titles may remain; rename manually if desired. No extra dependencies or build step.
 
 ## v0.5.1 — Console branding integration
 - Root `__init__.py` owns `__version__`, the authoritative runtime version. After constructing both mapping dictionaries, it calls the optional banner with the current mapping count. This is the number of exported node identifiers, not a confirmation that the host has completed registration. There is no failure tracker, so no failure count is reported.

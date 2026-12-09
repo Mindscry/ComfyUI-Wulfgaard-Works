@@ -71,7 +71,7 @@ def _supports_color(stream, force):
 
 def _details(pack_name, version, node_count, failed_count):
     status = f'{pack_name}  v{version}  |  {node_count} nodes'
-    rows = [('W U L F G A A R D', IVORY), ('W O R K S  |  EST. 2026', BRASS),
+    rows = [('W U L F G A A R D', IVORY), ('W O R K S  |  EST. 2005', BRASS),
             ('Creative instruments for ComfyUI', PEWTER), ('', PEWTER),
             ('Modern technology.', BRASS), ('Old-fashioned craftsmanship.', BRASS),
             ('', PEWTER), (status, IVORY)]
