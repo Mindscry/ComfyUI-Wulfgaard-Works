@@ -53,13 +53,26 @@ def main():
     with sync_playwright() as pw:
         executable=shutil.which('chromium') or shutil.which('google-chrome')
         browser=pw.chromium.launch(executable_path=executable, args=['--no-sandbox']) if executable else pw.chromium.launch()
-        page=browser.new_page(viewport={'width':1220,'height':850},device_scale_factor=1); errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
-        page.set_content(HTML.split('<script type="module">')[0]);page.add_style_tag(content=(ROOT/'web/shared/wulfgaard_theme.css').read_text());page.add_script_tag(content=bootstrap);page.wait_for_function('window.ready',timeout=5000)
-        page.evaluate('''()=>{createNode('Fixed','Fixed — manual height');createNode('Adaptive','Adaptive — grow only');createNode('Auto-Fit','Auto-Fit — fit content');nodes.forEach(n=>n.setSize([360,280]));}''');page.wait_for_timeout(350)
-        page.evaluate('(msg)=>nodes.forEach(n=>n.onExecuted(msg))',payload(.01));page.wait_for_timeout(750)
-        heights=page.evaluate('nodes.map(n=>n.size[1])');assert heights[0]==280, heights;assert heights[1]>280 and heights[1]<=650,heights;assert heights[2]>280,heights
-        scroll=page.evaluate('nodes.map(n=>{const b=n.widgets[0].panel.querySelector(".ks-scroll");return b.scrollHeight-b.clientHeight})');assert scroll[0]>0,scroll;assert scroll[2]<=0,scroll
-        assert page.locator('.ks-emblem').count()==3;assert page.locator('.ks-emblem').evaluate_all('els=>els.every(e=>e.complete&&e.naturalWidth>0)')
+        page=browser.new_page(viewport={'width':1220,'height':850},device_scale_factor=1)
+        errors=[]
+        page.on('pageerror',lambda error:errors.append(str(error)))
+        page.set_content(HTML.split('<script type="module">')[0])
+        page.add_style_tag(content=(ROOT/'web/shared/wulfgaard_theme.css').read_text())
+        page.add_script_tag(content=bootstrap)
+        page.wait_for_function('window.ready',timeout=5000)
+        page.evaluate('''()=>{createNode('Fixed','Fixed — manual height');createNode('Adaptive','Adaptive — grow only');createNode('Auto-Fit','Auto-Fit — fit content');nodes.forEach(n=>n.setSize([360,280]));}''')
+        page.wait_for_timeout(350)
+        page.evaluate('(msg)=>nodes.forEach(n=>n.onExecuted(msg))',payload(.01))
+        page.wait_for_timeout(750)
+        heights=page.evaluate('nodes.map(n=>n.size[1])')
+        assert heights[0]==280, heights
+        assert heights[1]>280 and heights[1]<=650,heights
+        assert heights[2]>280, heights
+        scroll=page.evaluate('nodes.map(n=>{const b=n.widgets[0].panel.querySelector(".ks-scroll");return b.scrollHeight-b.clientHeight})')
+        assert scroll[0]>0,scroll
+        assert scroll[2]<=0,scroll
+        assert page.locator('.ks-emblem').count()==3
+        assert page.locator('.ks-emblem').evaluate_all('els=>els.every(e=>e.complete&&e.naturalWidth>0)')
         assert page.locator('.ks-warning-count').count()==3
         # Explicit Fit to Content on a fixed instrument must eliminate overflow,
         # not merely get within a few pixels of the correct height.
@@ -70,12 +83,20 @@ def main():
         page.evaluate('nodes[0].setSize([360,280])')
         if len(sys.argv)>1:page.screenshot(path=sys.argv[1],full_page=True)
         # Fixed and Adaptive preserve manually selected height on stable content.
-        page.evaluate('nodes[1].setSize([360,330])');page.wait_for_timeout(750);assert page.evaluate('nodes[1].size[1]')==330
+        page.evaluate('nodes[1].setSize([360,330])')
+        page.wait_for_timeout(750)
+        assert page.evaluate('nodes[1].size[1]')==330
         # Auto-fit shrinks for genuinely shorter content. Adaptive never shrinks.
-        page.evaluate('(msg)=>nodes.forEach(n=>n.onExecuted(msg))',payload(1,2,512,512));page.wait_for_timeout(750)
-        end=page.evaluate('nodes.map(n=>n.size[1])');assert end[0]==280;assert end[1]>=330;assert end[2]<heights[2],(end,heights)
+        page.evaluate('(msg)=>nodes.forEach(n=>n.onExecuted(msg))',payload(1,2,512,512))
+        page.wait_for_timeout(750)
+        end=page.evaluate('nodes.map(n=>n.size[1])')
+        assert end[0]==280
+        assert end[1]>=330
+        assert end[2]<heights[2],(end,heights)
         # Native preferences update appearance without touching outputs.
-        page.evaluate("app.values.set('WulfgaardWorks.Layout.Emblem',false)");page.wait_for_timeout(400);assert page.locator('.ks-emblem').count()==0
+        page.evaluate("app.values.set('WulfgaardWorks.Layout.Emblem',false)")
+        page.wait_for_timeout(400)
+        assert page.locator('.ks-emblem').count()==0
         assert not errors,errors
         print('Chromium smoke passed:',heights,'scroll overflow:',scroll,'after shorter content:',end)
         browser.close()
