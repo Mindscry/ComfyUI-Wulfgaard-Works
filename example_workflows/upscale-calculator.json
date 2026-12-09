@@ -1,0 +1,356 @@
+{
+  "id": "769e97c3-7928-4c3f-b284-b366cb45de3b",
+  "revision": 0,
+  "last_node_id": 29,
+  "last_link_id": 37,
+  "nodes": [
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "pos": [
+        -2922.7478887604434,
+        -3246.6103346343625
+      ],
+      "size": [
+        283.4314427182826,
+        379.44788403977327
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            16
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "Krea2_turbo_2026-12-07_00001.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "Krea2_turbo_2026-12-07_00001.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 3,
+      "type": "UpscaleModelLoader",
+      "pos": [
+        -2922.747888760444,
+        -3374.3022324025083
+      ],
+      "size": [
+        283.4314427182826,
+        62.47713755309451
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "UPSCALE_MODEL",
+          "type": "UPSCALE_MODEL",
+          "links": [
+            20,
+            29
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UpscaleModelLoader"
+      },
+      "widgets_values": [
+        "4x_foolhardy_Remacri.safetensors"
+      ],
+      "widgets_values_named": {
+        "model_name": "4x_foolhardy_Remacri.safetensors"
+      }
+    },
+    {
+      "id": 12,
+      "type": "ImageUpscaleWithModel",
+      "pos": [
+        -2580.2995789224356,
+        -3374.3022324025083
+      ],
+      "size": [
+        283.431442718282,
+        49.33750253957942
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "upscale_model",
+          "type": "UPSCALE_MODEL",
+          "link": 20
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 16
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            37
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageUpscaleWithModel"
+      }
+    },
+    {
+      "id": 25,
+      "type": "KREAStudioUpscaleCalculator",
+      "pos": [
+        -2594.441718242866,
+        -3246.6103346343625
+      ],
+      "size": [
+        311.7157213591413,
+        523
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "upscale_model",
+          "type": "UPSCALE_MODEL",
+          "link": 29
+        }
+      ],
+      "outputs": [
+        {
+          "name": "resize_factor",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "name": "native_scale",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "name": "desired_scale",
+          "type": "FLOAT",
+          "links": [
+            36
+          ]
+        },
+        {
+          "name": "pixel_multiplier",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "name": "summary",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KREAStudioUpscaleCalculator"
+      },
+      "widgets_values": [
+        "2×"
+      ],
+      "widgets_values_named": {
+        "desired_scale": "2×"
+      }
+    },
+    {
+      "id": 27,
+      "type": "ImageScaleBy",
+      "pos": [
+        -2240.429389979636,
+        -3374.3022324025083
+      ],
+      "size": [
+        314.2018985931163,
+        82
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 37
+        },
+        {
+          "name": "scale_by",
+          "type": "FLOAT",
+          "widget": {
+            "name": "scale_by"
+          },
+          "link": 36
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            35
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageScaleBy"
+      },
+      "widgets_values": [
+        "lanczos",
+        1
+      ],
+      "widgets_values_named": {
+        "upscale_method": "lanczos",
+        "scale_by": 1
+      }
+    },
+    {
+      "id": 28,
+      "type": "PreviewImage",
+      "pos": [
+        -1879.9371260165544,
+        -3374.3022324025083
+      ],
+      "size": [
+        270,
+        266.14027493868343
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 35
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 29,
+      "type": "Note",
+      "pos": [
+        -2240.4293899796367,
+        -3246.6103346343625
+      ],
+      "size": [
+        314.2018985931163,
+        488.1784940695461
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "WULFGAARD WORKS | RESOLUTION\n\nAUTOMATIC UPSCALE CALCULATION\n\nUpscaling models operate at a native enlargement factor, which may differ from the resolution you actually want.\n\nThe Upscale Calculator bridges that difference automatically.\n\nFor example, achieving a 2× enlargement with a native 4× upscale model requires resizing the model's output to 50% of its intermediate dimensions.\n\nThe calculator determines this adjustment for you.\n\nGETTING STARTED\n\n1. Select your own source image.\n2. Select an installed upscale model.\n3. Choose your desired enlargement.\n4. Execute the workflow.\n\nThe calculator reads the model's actual native scale and supplies the appropriate resize factor to ComfyUI's native resizing node.\n\nThe visual dashboard illustrates the relationship between the original image, the model's native enlargement, and your desired result.\n\nChange models or enlargement targets without having to recalculate the resizing factor yourself.\n\nMade by Wulfgaard Works.\nModern technology. Old-fashioned craftsmanship."
+      ],
+      "widgets_values_named": {
+        "text": "WULFGAARD WORKS | RESOLUTION\n\nAUTOMATIC UPSCALE CALCULATION\n\nUpscaling models operate at a native enlargement factor, which may differ from the resolution you actually want.\n\nThe Upscale Calculator bridges that difference automatically.\n\nFor example, achieving a 2× enlargement with a native 4× upscale model requires resizing the model's output to 50% of its intermediate dimensions.\n\nThe calculator determines this adjustment for you.\n\nGETTING STARTED\n\n1. Select your own source image.\n2. Select an installed upscale model.\n3. Choose your desired enlargement.\n4. Execute the workflow.\n\nThe calculator reads the model's actual native scale and supplies the appropriate resize factor to ComfyUI's native resizing node.\n\nThe visual dashboard illustrates the relationship between the original image, the model's native enlargement, and your desired result.\n\nChange models or enlargement targets without having to recalculate the resizing factor yourself.\n\nMade by Wulfgaard Works.\nModern technology. Old-fashioned craftsmanship."
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    }
+  ],
+  "links": [
+    [
+      16,
+      2,
+      0,
+      12,
+      1,
+      "IMAGE"
+    ],
+    [
+      20,
+      3,
+      0,
+      12,
+      0,
+      "UPSCALE_MODEL"
+    ],
+    [
+      29,
+      3,
+      0,
+      25,
+      0,
+      "UPSCALE_MODEL"
+    ],
+    [
+      35,
+      27,
+      0,
+      28,
+      0,
+      "IMAGE"
+    ],
+    [
+      36,
+      25,
+      2,
+      27,
+      1,
+      "FLOAT"
+    ],
+    [
+      37,
+      12,
+      0,
+      27,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 1.2284597357367906,
+      "offset": [
+        3183.70347514712,
+        3567.3725450894526
+      ]
+    },
+    "frontendVersion": "1.59.6"
+  },
+  "version": 0.4
+}

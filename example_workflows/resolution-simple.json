@@ -1,0 +1,388 @@
+{
+  "id": "26131adf-d3c2-4376-a418-9d8ff9c340dd",
+  "revision": 0,
+  "last_node_id": 31,
+  "last_link_id": 41,
+  "nodes": [
+    {
+      "id": 2,
+      "type": "LoadImage",
+      "pos": [
+        -3546.481932290821,
+        -3208.4716673634694
+      ],
+      "size": [
+        288.1713931887134,
+        398.17048658816793
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            35,
+            39
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "Krea2_turbo_2026-12-07_00001.png",
+        "image"
+      ],
+      "widgets_values_named": {
+        "image": "Krea2_turbo_2026-12-07_00001.png",
+        "upload": "image"
+      }
+    },
+    {
+      "id": 3,
+      "type": "UpscaleModelLoader",
+      "pos": [
+        -3544.1119570556057,
+        -3334.6997875803404
+      ],
+      "size": [
+        283.4314427182826,
+        62.47713755309451
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "UPSCALE_MODEL",
+          "type": "UPSCALE_MODEL",
+          "links": [
+            34,
+            38
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "UpscaleModelLoader"
+      },
+      "widgets_values": [
+        "RealESRGAN_x2.pth"
+      ],
+      "widgets_values_named": {
+        "model_name": "RealESRGAN_x2.pth"
+      }
+    },
+    {
+      "id": 27,
+      "type": "ImageUpscaleWithModel",
+      "pos": [
+        -3136.901274193453,
+        -3334.699787580341
+      ],
+      "size": [
+        233.5689453125,
+        46
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "upscale_model",
+          "type": "UPSCALE_MODEL",
+          "link": 34
+        },
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 35
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            36
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageUpscaleWithModel"
+      }
+    },
+    {
+      "id": 28,
+      "type": "ImageScale",
+      "pos": [
+        -2792.791217857358,
+        -3333.437930721527
+      ],
+      "size": [
+        270,
+        130
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 36
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "widget": {
+            "name": "width"
+          },
+          "link": 40
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "widget": {
+            "name": "height"
+          },
+          "link": 41
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            37
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageScale"
+      },
+      "widgets_values": [
+        "nearest-exact",
+        512,
+        512,
+        "disabled"
+      ],
+      "widgets_values_named": {
+        "upscale_method": "nearest-exact",
+        "width": 512,
+        "height": 512,
+        "crop": "disabled"
+      }
+    },
+    {
+      "id": 29,
+      "type": "PreviewImage",
+      "pos": [
+        -2454.7293579149728,
+        -3334.6997875803404
+      ],
+      "size": [
+        289.53690527634126,
+        328.10301330428365
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 37
+        }
+      ],
+      "outputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 30,
+      "type": "WulfgaardResolutionControllerSimple",
+      "pos": [
+        -3190.1168015372027,
+        -3208.4716673634694
+      ],
+      "size": [
+        340,
+        689
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 39
+        },
+        {
+          "name": "upscale_model",
+          "type": "UPSCALE_MODEL",
+          "link": 38
+        }
+      ],
+      "outputs": [
+        {
+          "name": "target_width",
+          "type": "INT",
+          "links": [
+            40
+          ]
+        },
+        {
+          "name": "target_height",
+          "type": "INT",
+          "links": [
+            41
+          ]
+        },
+        {
+          "name": "resize_factor",
+          "type": "FLOAT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WulfgaardResolutionControllerSimple"
+      },
+      "widgets_values": [
+        "Scale",
+        2,
+        4,
+        3840
+      ],
+      "widgets_values_named": {
+        "resolution_mode": "Scale",
+        "target_scale": 2,
+        "target_megapixels": 4,
+        "target_long_edge": 3840
+      }
+    },
+    {
+      "id": 31,
+      "type": "Note",
+      "pos": [
+        -2810.1707893062908,
+        -3134.12602608614
+      ],
+      "size": [
+        304.75914289786533,
+        565.9180765086371
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "WULFGAARD WORKS | RESOLUTION\n\nINTELLIGENT RESOLUTION CONTROL\n\nThe Resolution Controller automatically detects the native enlargement factor of your selected upscale model and calculates the resizing necessary to achieve your desired output.\n\nCHOOSE YOUR RESOLUTION MODE\n\n• Scale — Enlarge or reduce the image relative to its original dimensions. A scale of 2.0 doubles both width and height, producing four times as many pixels.\n\n• Megapixels — Specify the approximate total pixel count of the finished image while preserving its original aspect ratio. Ideal for controlling output size regardless of source resolution.\n\n• Long Edge — Specify the length of the image's longest dimension in pixels. The remaining dimension is calculated automatically to preserve the original proportions.\n\nGETTING STARTED\n\n1. Select your own source image.\n2. Select an installed upscale model.\n3. Choose a resolution mode and desired target.\n4. Execute the workflow.\n\nThe controller handles the mathematics. No manual resizing calculations or knowledge of your model's native scale are required.\n\nAfter the initial execution, compatible inputs support live resolution estimates as you adjust your target. Execute again to verify the calculations and produce your finished image.\n\nMade by Wulfgaard Works.\nModern technology. Old-fashioned craftsmanship."
+      ],
+      "widgets_values_named": {
+        "text": "WULFGAARD WORKS | RESOLUTION\n\nINTELLIGENT RESOLUTION CONTROL\n\nThe Resolution Controller automatically detects the native enlargement factor of your selected upscale model and calculates the resizing necessary to achieve your desired output.\n\nCHOOSE YOUR RESOLUTION MODE\n\n• Scale — Enlarge or reduce the image relative to its original dimensions. A scale of 2.0 doubles both width and height, producing four times as many pixels.\n\n• Megapixels — Specify the approximate total pixel count of the finished image while preserving its original aspect ratio. Ideal for controlling output size regardless of source resolution.\n\n• Long Edge — Specify the length of the image's longest dimension in pixels. The remaining dimension is calculated automatically to preserve the original proportions.\n\nGETTING STARTED\n\n1. Select your own source image.\n2. Select an installed upscale model.\n3. Choose a resolution mode and desired target.\n4. Execute the workflow.\n\nThe controller handles the mathematics. No manual resizing calculations or knowledge of your model's native scale are required.\n\nAfter the initial execution, compatible inputs support live resolution estimates as you adjust your target. Execute again to verify the calculations and produce your finished image.\n\nMade by Wulfgaard Works.\nModern technology. Old-fashioned craftsmanship."
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    }
+  ],
+  "links": [
+    [
+      34,
+      3,
+      0,
+      27,
+      0,
+      "UPSCALE_MODEL"
+    ],
+    [
+      35,
+      2,
+      0,
+      27,
+      1,
+      "IMAGE"
+    ],
+    [
+      36,
+      27,
+      0,
+      28,
+      0,
+      "IMAGE"
+    ],
+    [
+      37,
+      28,
+      0,
+      29,
+      0,
+      "IMAGE"
+    ],
+    [
+      38,
+      3,
+      0,
+      30,
+      1,
+      "UPSCALE_MODEL"
+    ],
+    [
+      39,
+      2,
+      0,
+      30,
+      0,
+      "IMAGE"
+    ],
+    [
+      40,
+      30,
+      0,
+      28,
+      1,
+      "INT"
+    ],
+    [
+      41,
+      30,
+      1,
+      28,
+      2,
+      "INT"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 1.116781577942537,
+      "offset": [
+        3781.8319923280696,
+        3492.105369484789
+      ]
+    },
+    "frontendVersion": "1.59.6"
+  },
+  "version": 0.4
+}

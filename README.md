@@ -28,6 +28,8 @@ Resolution Instruments simplify image enlargement by automatically detecting the
 
 No additional Python packages are required.
 
+![Wulfgaard Works Resolution Instruments](docs/images/resolution-controller-simple.png)
+
 ## Installation
 
 ### Manual installation
@@ -55,6 +57,20 @@ Do not install legacy ComfyUI-KREA-Studio packages alongside this package, as th
 7. Disable cropping to preserve the calculated dimensions and execute the workflow.
 
 The controller calculates the required dimensions automatically. It does not perform the image enlargement itself.
+
+## Example Workflows
+
+Ready-to-use examples are included with Wulfgaard Works and can be accessed through ComfyUI's workflow template browser or downloaded directly below.
+
+| Workflow | Description |
+|---|---|
+| [Upscale Calculator](example_workflows/upscale-calculator.json) | Automatic resizing after model-based enlargement. |
+| [Resolution Controller — Simple](example_workflows/resolution-simple.json) | Streamlined resolution targeting for everyday workflows. |
+| [Resolution Controller — Advanced](example_workflows/resolution-advanced.json) | Standalone resolution planning and diagnostic information. |
+
+All examples use native ComfyUI nodes and Wulfgaard Works instruments. No additional custom node packs are required.
+
+Select your own source image and an installed upscale model before execution.
 
 ## Resolution Modes
 
