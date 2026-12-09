@@ -41,7 +41,7 @@ class BrandingIntegrationTests(unittest.TestCase):
 
     def assert_contract(self, module):
         self.assertEqual(set(module.NODE_CLASS_MAPPINGS), {
-            'KREAStudioUpscaleCalculator', 'KREAStudioResolutionController'
+            'KREAStudioUpscaleCalculator', 'KREAStudioResolutionController', 'WulfgaardResolutionControllerSimple'
         })
         self.assertEqual(set(module.NODE_DISPLAY_NAME_MAPPINGS),
                          set(module.NODE_CLASS_MAPPINGS))
@@ -53,7 +53,7 @@ class BrandingIntegrationTests(unittest.TestCase):
     def test_live_banner_uses_version_and_registered_count(self):
         module, text = self.load_package()
         self.assert_contract(module)
-        self.assertEqual(module.__version__, '0.5.1')
+        self.assertEqual(module.__version__, '0.6.0')
         self.assertIn(f'Resolution  v{module.__version__}  |  '
                       f'{len(module.NODE_CLASS_MAPPINGS)} nodes', text)
         self.assertEqual(text.count('W U L F G A A R D'), 1)

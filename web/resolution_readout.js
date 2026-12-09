@@ -1,52 +1,22 @@
 import { app } from "../../scripts/app.js";
+import { element, tile, grid, hero, advisory, header, loadStylesheet } from "./shared/components.js";
+import { fmt, mp, dims, percent } from "./shared/formatting.js";
+import { registerPreferences, preferences } from "./shared/settings.js";
+import { createLayout } from "./shared/layout.js";
+
+registerPreferences(app);
 
 // Only our own node classes are affected. No global prototype modifications.
 const NODE_KINDS = {
     KREAStudioUpscaleCalculator: "calculator",
     KREAStudioResolutionController: "controller",
+    WulfgaardResolutionControllerSimple: "controller",
 };
 const initialized = new WeakSet();
 
 // Layout defaults in graph units. Panels scroll if a saved node is smaller.
 const PANEL_HEIGHT = { calculator: 355, controller: 515 };
 const MIN_WIDTH = 340;
-
-function loadStylesheet() {
-    if (document.getElementById("wulfgaard-works-dashboard-css")) return;
-    const link = document.createElement("link");
-    link.id = "wulfgaard-works-dashboard-css";
-    link.rel = "stylesheet";
-    link.href = new URL("./wulfgaard_theme.css", import.meta.url).href;
-    document.head.append(link);
-}
-
-// Small reusable HTML building blocks. textContent treats data as text, not HTML.
-function element(tag, className, text) {
-    const el = document.createElement(tag);
-    el.className = className;
-    if (text !== undefined) el.textContent = String(text);
-    return el;
-}
-function tile(label, value, detail = "") {
-    const el = element("div", "ks-tile");
-    el.append(element("div", "ks-label", label), element("div", "ks-value", value));
-    if (detail) el.append(element("div", "ks-detail", detail));
-    return el;
-}
-function grid(...tiles) {
-    const el = element("div", "ks-grid");
-    el.append(...tiles);
-    return el;
-}
-function hero(label, value, detail) {
-    const el = tile(label, value, detail);
-    el.className = "ks-hero";
-    return el;
-}
-const fmt = n => Number(n.toPrecision(6)).toString();
-const mp = n => `${n.toFixed(3)} MP`;
-const dims = (w, h) => `${w} × ${h}`;
-const percent = n => `${Number((n * 100).toPrecision(6))}%`;
 
 // Validate the incoming interface contract before we touch the display.
 function validate(data, kind) {
@@ -88,19 +58,6 @@ function diagram(stages) {
     });
     return svg;
 }
-function advisory(text, warning = false) {
-    return element("div", warning ? "ks-advisory ks-warning" : "ks-advisory", text);
-}
-function header(statusText, state = "") {
-    const el = element("div", "ks-header");
-    el.append(element("div", "ks-brand", "WULFGAARD / RESOLUTION"),
-        element("div", `ks-status${state ? ` ks-status-${state}` : ""}`, statusText));
-    return el;
-}
-function empty(panel, title, message) {
-    panel.replaceChildren(header(title), element("div", "ks-empty", message));
-}
-
 function renderCalculator(data) {
     const body = element("div", "ks-body");
     body.append(grid(tile("Native model", `${fmt(data.native_scale)}×`),
@@ -217,18 +174,18 @@ function planPreview(data, settings, kind) {
 // On current frontends the native visibility property preserves widget type and
 // serialization. Older versions keep all controls visible. Never hide linked
 // targets or touch widget values, types, callbacks, node colors or titles.
-function contextualControls(node, kind, owned) {
+function contextualControls(node, kind, owned, enabled) {
     if (kind !== "controller") return;
     const mode = localValue(node, "resolution_mode");
     for (const [m, name] of Object.entries(TARGETS)) {
         const w = widgetByName(node, name);
         if (!w?.visibility?.suppression || typeof w.hidden !== "boolean") continue;
-        const hide = Object.hasOwn(TARGETS, mode) && mode !== m && !linked(node, name) && !w.connectionSuppressed;
+        const hide = enabled && Object.hasOwn(TARGETS, mode) && mode !== m && !linked(node, name) && !w.connectionSuppressed;
         if (hide && !w.hidden) { w.hidden = true; owned.add(w); }
         else if (!hide && owned.has(w)) { w.hidden = false; owned.delete(w); }
     }
 }
-function maker(panel) { panel.append(element("div", "ks-maker", "Made by Wulfgaard Works.")); }
+
 
 app.registerExtension({
     name: "KREAStudio.ResolutionReadout", // legacy extension identity retained
@@ -236,35 +193,39 @@ app.registerExtension({
         const kind = NODE_KINDS[node.comfyClass];
         if (!kind || initialized.has(node)) return;
         if (typeof node.addDOMWidget !== "function") {
-            console.warn("[Wulfgaard Works] DOM widgets unavailable; use summary socket.");
+            console.warn("[Wulfgaard Works] DOM widgets unavailable; use output sockets or full controller summary.");
             return;
         }
         loadStylesheet();
         const panel = element("div", "krea-dashboard");
-        Object.assign(panel.style, { width: "100%", height: "100%", overflow: "auto" });
-        const height = PANEL_HEIGHT[kind];
+        Object.assign(panel.style, { width: "100%", height: "100%" });
+        const layout = createLayout(node, panel, PANEL_HEIGHT[kind], MIN_WIDTH);
         const widget = node.addDOMWidget("krea_readout", "krea_readout", panel, {
-            serialize: false, getMinHeight: () => height, getMaxHeight: () => height,
+            serialize: false, getMinHeight: layout.minimum, // no maximum: manual resizing stays possible
         });
         widget.serialize = false;
         initialized.add(node);
         let last = null, count = 0, signature = null;
         const hiddenByUs = new Set();
         function showEmpty(title, message, state = "") {
-            panel.replaceChildren(header(title, state), element("div", "ks-empty", message));
-            maker(panel);
+            const prefs = preferences(app);
+            layout.render(header(title, state, "RESOLUTION", prefs.mark),
+                element("div", "ks-empty", message), prefs.signature);
         }
         function showData(data, preview) {
             const body = kind === "calculator" ? renderCalculator(data) : renderController(data);
-            panel.replaceChildren(header(preview ? "Live estimate · not verified" : "Last backend result · not live", preview ? "preview" : ""), body);
-            if (count > 1) panel.append(element("div", "ks-footer", `Showing result ${count} of ${count}; live preview unavailable for mapped results.`));
-            panel.append(element("div", "ks-footer", preview ? "Uses the last executed source/model; assumes loader contents unchanged. Queue to verify." : "Historical calculation, not measured output. Queue to verify current inputs."));
-            maker(panel);
+            const prefs = preferences(app);
+            const heading = header(preview ? "Live estimate · not verified" : "Last backend result · not live", preview ? "preview" : "", "RESOLUTION", prefs.mark);
+            if (data.advisories?.length > 1) heading.append(element("div", "ks-warning-count", `${data.advisories.length - 1} warning(s) · see details`));
+            if (count > 1) body.append(element("div", "ks-footer", `Showing result ${count} of ${count}; live preview unavailable for mapped results.`));
+            body.append(element("div", "ks-footer", preview ? "Uses the last executed source/model; assumes loader contents unchanged. Queue to verify." : "Historical calculation, not measured output. Queue to verify current inputs."));
+            layout.render(heading, body, prefs.signature);
         }
         function refresh(force = false) {
-            contextualControls(node, kind, hiddenByUs);
+            const prefs = preferences(app);
+            contextualControls(node, kind, hiddenByUs, prefs.contextual);
             const context = readContext(node, kind), settings = readSettings(node, kind);
-            const next = JSON.stringify([context, settings]);
+            const next = JSON.stringify([context, settings, prefs]);
             if (!force && signature === next) return;
             signature = next;
             if (!last) showEmpty("Awaiting execution", "Queue the node to inspect its connected inputs.");
@@ -286,9 +247,11 @@ app.registerExtension({
             } else if (count > 1 || !last.loader_context || !settings) {
                 // Never assume a linked widget or indirect upstream graph is unchanged.
                 showData(last, false);
-                panel.append(element("div", "ks-footer", "Live preview unavailable for these inputs; run the workflow to update."));
+                layout.appendDetail(element("div", "ks-footer", "Live preview unavailable for these inputs; run the workflow to update."));
             } else if (sameSettings(settings, last.settings)) showData(last, false);
-            else {
+            else if (!prefs.preview) {
+                showEmpty("Inputs changed · stale", "Live previews are disabled. Queue to update the calculation.", "stale");
+            } else {
                 try { showData(planPreview(last, settings, kind), true); }
                 catch (error) { showEmpty("Invalid target · preview", error.message + " Python will validate again on execution.", "invalid"); }
             }
@@ -312,7 +275,7 @@ app.registerExtension({
                 refresh(true);
             } catch (error) {
                 last = null;
-                showEmpty("Unable to display result", "Use the summary socket or check the browser console.", "invalid");
+                showEmpty("Unable to display result", "Use the output sockets or check the browser console.", "invalid");
                 console.warn("[Wulfgaard Works] Dashboard error", error);
             }
         };
@@ -321,19 +284,17 @@ app.registerExtension({
         // This also detects dropdown edits when a frontend skips widget callbacks.
         const timer = setInterval(() => {
             if (node.graph) {
-                try { refresh(); } catch (error) { console.warn("[Wulfgaard Works] Preview unavailable", error); }
+                try { refresh(); layout.update(preferences(app).sizing); } catch (error) { console.warn("[Wulfgaard Works] Preview unavailable", error); }
             }
         }, 250);
         const removed = node.onRemoved;
         node.onRemoved = function () {
             clearInterval(timer);
+            layout.dispose();
             for (const w of hiddenByUs) w.hidden = false;
             hiddenByUs.clear();
             return removed?.apply(this, arguments);
         };
-        if (typeof node.computeSize === "function" && typeof node.setSize === "function") {
-            const [width, minHeight] = node.computeSize();
-            node.setSize([Math.max(node.size[0], width, MIN_WIDTH), Math.max(node.size[1], minHeight)]);
-        }
+        layout.initialize();
     },
 });

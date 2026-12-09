@@ -1,16 +1,20 @@
 # Authoritative package release version (without the display prefix "v").
-__version__ = "0.5.1"
+__version__ = "0.6.0"
 
 from .nodes.upscale_calculator import KREAUpscaleCalculator
 from .nodes.resolution_controller import KREAResolutionController
 
+from .nodes.resolution_controller_simple import WulfgaardResolutionControllerSimple
+
 NODE_CLASS_MAPPINGS = {
     'KREAStudioUpscaleCalculator': KREAUpscaleCalculator,
     'KREAStudioResolutionController': KREAResolutionController,
+    'WulfgaardResolutionControllerSimple': WulfgaardResolutionControllerSimple,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     'KREAStudioUpscaleCalculator': 'Upscale Calculator (Wulfgaard)',
     'KREAStudioResolutionController': 'Resolution Controller (Wulfgaard)',
+    'WulfgaardResolutionControllerSimple': 'Resolution Controller (Simple)',
 }
 # ComfyUI serves JavaScript files from this directory to the browser.
 WEB_DIRECTORY = './web'

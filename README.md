@@ -1,3 +1,27 @@
+# Wulfgaard Works — Resolution Instruments v0.6.0
+Modern technology. Old-fashioned craftsmanship.
+
+## v0.6 — Refinement & Standardization
+- Three exported nodes: Upscale Calculator, Resolution Controller (full existing 15 outputs), and Resolution Controller (Simple) (width, height, resize factor). Simple inherits the full controller, uses its validation and UI payload, and projects the first three outputs. No duplicate model loading. Existing two class IDs, socket order and backend code unchanged. The new Simple class has its own ID; workflows using Full do not change automatically.
+- Shared frontend modules in `web/shared/`: `components.js` (DOM components and maker mark), `formatting.js` (number display), `layout.js` (node-local sizing), `settings.js` (host-native preferences) and `wulfgaard_theme.css` (scoped design tokens/styles). Approved PNG copied verbatim into the served web directory; original asset and console pixel maps retained. Brass maker header uses #B49A6C. No changes to user node colors/titles.
+- In ComfyUI Settings, look for **Wulfgaard Works** (exact category location depends on frontend). Default dashboard sizing: Adaptive. Also supports toggles for maker emblem, signature, live previews and hiding inactive parameter controls. All settings affect presentation only; Python remains authoritative. Native settings read with a fallback to defaults if unsupported.
+- Right-click a Wulfgaard node → Wulfgaard Works layout → Use global preference / Fixed / Auto-Fit / Adaptive / Fit to content now. The override is stored in `node.properties['wulfgaard.layout']` (host serialization must be tested). No dashboard result is serialized. Native graph colors, titles, and linked inputs are unchanged.
+- **Fixed:** never automatically resizes after initial node setup; data region scrolls when needed. **Adaptive:** grows on meaningful width/content/policy changes, up to 600 CSS/graph pixels of dashboard height (not total node height); does not auto-shrink. **Auto-Fit:** requests natural content height on changes; can shrink or grow, potentially affecting neighbors. Existing manually enlarged nodes are not forcibly shrunk by Adaptive. Initial saved size is respected as far as host configuration allows; initial display does not shrink. Manual vertical resize is not repeatedly undone while content/policy/width remain stable. Collapsed/pinned nodes are not auto-resized. Fit to content is explicit. Shared header/status and maker footer remain outside the scrolling region, warning count visible in header, detailed warning text in body. Native node layout behavior varies by frontend; verify actual size/scroll behavior, menu visibility, and settings persistence.
+- Preserved console stream routing fix: prefer a live original console sharing the wrapped stream's file descriptor. If a non-IO wrapper lacks a descriptor, explicit force-color can use the original TTY. Explicit output streams and ordinary redirects stay intact. No change to artwork. Original logger may not capture the direct ANSI banner, by design. Test without `WULFGAARD_FORCE_COLOR` and re-enable if needed. `NO_COLOR`, `TERM=dumb`, and banner suppression remain supported. Version now 0.6.0; count dynamically 3.
+- No dynamic hiding/reordering of outputs, no global execution-error listener (v0.7), no metadata-only new-model verification. Same-name file replacement, indirect loader and mapped-result caveats remain. Live preview invalid-target safeguards unchanged. In Fixed or capped Adaptive mode, detailed information can require scrolling; header shows warning count. Scrolling/zoom interception can vary by ComfyUI renderer.
+
+## Development tests and local QA
+From package root: `python -m unittest discover -s tests` and `python -m unittest test_banner` (standard library); `node tests/test_readout.cjs` (optional Node.js). `python tests/browser_smoke.py` is optional and needs Playwright/Chromium in the development environment only. It exercises actual DOM/CSS with inline assets and simulated ComfyUI, not native module serving or real canvas geometry. No Playwright or Node.js is needed to use the package.
+
+- Open old full-controller workflow; verify sockets, values, color, titles. Both original nodes should function exactly as before.
+- Compare Simple and Full side by side using 512×512 / Remacri and all three modes. Verify actual width and height, resize factor, live preview and warnings match. Simple has no summary socket; dashboard still has all calculations.
+- Check Settings → Wulfgaard Works, toggle preferences, restart browser and verify saved values. Set different node-local policies and save/reopen workflow to test override persistence. Test linked native controls with contextual visibility enabled/disabled.
+- Fixed: manually shorten a node and add warnings using a standalone planning workflow; confirm height stays put, header remains visible, and body scrolls without canvas zoom. Adaptive: add warnings and verify bounded growth; manually resize and ensure unchanged content does not repeatedly reset your height. Auto-Fit: change content/warnings and verify both growth and shrinkage. Test Fit to content now, pinned/collapsed nodes, narrow widths, and multiple instances.
+- Verify wolf mark, toggle signature/emblem, and check startup banner shows `Resolution v0.6.0 | 3 nodes` (spacing may differ). Remove force-color variable and try automatic detection.
+- Review browser F12 errors, save/reload, cached execution, delete/recreate. No actual large model upscale is required to test memory warnings. Use a standalone Load Image + Load Upscale Model + controller graph.
+
+## Prior release notes
+
 # Wulfgaard Works — Resolution Instruments v0.5.1
 Modern technology. Old-fashioned craftsmanship.
 
@@ -41,5 +65,4 @@ Use a standalone planning graph (Load Image + Load Upscale Model + controller) f
 Made by Wulfgaard Works.
 
 References: https://docs.comfy.org/custom-nodes/js/javascript_hooks ; https://github.com/Comfy-Org/ComfyUI_frontend/blob/main/src/lib/litegraph/src/widgets/BaseWidget.ts ; https://github.com/Comfy-Org/ComfyUI/blob/master/execution.py
-
 Development package; public distribution license not yet selected.

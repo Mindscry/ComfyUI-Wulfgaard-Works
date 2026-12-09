@@ -17,9 +17,15 @@ const document = {head, createElement: t => new Element(t), createElementNS: (_,
 let extension;
 const timers=new Map(); let timerId=0;
 const tick=()=>{for(const fn of timers.values()) fn();};
-const app = {registerExtension(value) {extension=value;}};
-const source = fs.readFileSync(path.join(__dirname,'../web/resolution_readout.js'),'utf8');
-vm.runInNewContext(source.replace(/^import .*;\r?\n/,'').replaceAll('import.meta.url','"http://localhost/extensions/KREA/resolution_readout.js"'), {app,document,console:{warn(){}},URL,setInterval(fn){timers.set(++timerId,fn);return timerId;},clearInterval(id){timers.delete(id);}});
+const settings = new Map(); let settingsExtension;
+const app = {registerExtension(value) {if(value.settings) settingsExtension=value; else extension=value;}, extensionManager:{setting:{get:id=>settings.get(id)}}};
+const files=['shared/components.js','shared/formatting.js','shared/settings.js','shared/layout.js','resolution_readout.js'];
+const source = files.map(f=>fs.readFileSync(path.join(__dirname,'../web',f),'utf8')
+    .replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'')
+    .replaceAll('import.meta.url',JSON.stringify('http://localhost/extensions/WW/'+f))).join('\n');
+const ctx={app,document,console:{warn(){}},URL,setInterval(fn){timers.set(++timerId,fn);return timerId;},clearInterval(id){timers.delete(id);}};
+vm.runInNewContext(source,ctx);
+assert.equal(settingsExtension.settings.length,5);
 function makeNode(comfyClass) {
     return {comfyClass,size:[200,200],calls:0,widgets:[],graph:{},onExecuted(){this.calls++;},
         addDOMWidget(name,type,panel,options){const widget={name,panel,options};this.widgets.push(widget);return widget;},
@@ -76,4 +82,15 @@ const before=timers.size;live.onRemoved();assert.equal(timers.size,before-1);ass
 // Calculator live preview independently.
 const lc=makeNode('KREAStudioUpscaleCalculator');lc.inputs=[{name:'upscale_model',link:1}];lc.getInputNode=()=>loader;lc.widgets=[nativeWidget('desired_scale','1.5×')];extension.nodeCreated(lc);
 lc.onExecuted({krea_resolution:[{...payload,loader_context:{upscale_model:context.upscale_model},settings:{desired_scale:'1.5×'}}]});lc.widgets[0].value='2×';tick();assert.match(lc.widgets[1].panel.textContent,/Live estimate/);assert.match(lc.widgets[1].panel.textContent,/0.5/);
+// Simple uses the same dashboard and settings.
+const simple=makeNode('WulfgaardResolutionControllerSimple');extension.nodeCreated(simple);simple.onExecuted({krea_resolution:[data]});assert.match(simple.widgets[0].panel.textContent,/3840 × 3840/);
+settings.set('WulfgaardWorks.Layout.Signature',false);tick();assert.doesNotMatch(simple.widgets[0].panel.textContent,/Made by Wulfgaard/);
+settings.set('WulfgaardWorks.Layout.Emblem',false);tick();assert.equal(descendants(simple.widgets[0].panel,'img').length,0);
+settings.set('WulfgaardWorks.Behavior.LivePreview',false);tick();assert.match(lc.widgets[1].panel.textContent,/Live previews are disabled/);
+settings.set('WulfgaardWorks.Behavior.ContextualControls',false);tick();
+assert.equal(vm.runInNewContext('requestedHeight("Fixed", 500, 200)',ctx),null);
+assert.equal(vm.runInNewContext('requestedHeight("Adaptive", 800, 200)',ctx),600);
+assert.equal(vm.runInNewContext('requestedHeight("Adaptive", 300, 500)',ctx),null);
+assert.equal(vm.runInNewContext('requestedHeight("Auto-Fit", 300, 500)',ctx),300);
+const options=[];simple.getExtraMenuOptions(null,options);assert.equal(options[1].content,'Wulfgaard Works layout');options[1].submenu.options[1].callback();assert.equal(simple.properties['wulfgaard.layout'],'Fixed');
 console.log('JS mock tests passed (including live preview, stale state, ties-to-even, visibility, cleanup and color preservation)');

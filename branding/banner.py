@@ -1,5 +1,6 @@
 """Dependency-free ComfyUI startup banner. No output on import."""
 import os
+import io
 import shutil
 import sys
 from .wolf_pixels import LEVELS, WOLVES
@@ -52,7 +53,6 @@ def _supports_color(stream, force):
         return False
     if os.name == 'nt':
         # Enable virtual terminal processing on Windows consoles when possible.
-        # Learned from LC's nodes.
         try:
             import ctypes
             import msvcrt
@@ -71,7 +71,7 @@ def _supports_color(stream, force):
 
 def _details(pack_name, version, node_count, failed_count):
     status = f'{pack_name}  v{version}  |  {node_count} nodes'
-    rows = [('W U L F G A A R D', IVORY), ('W O R K S  |  EST. 2005', BRASS),
+    rows = [('W U L F G A A R D', IVORY), ('W O R K S  |  EST. 2026', BRASS),
             ('Creative instruments for ComfyUI', PEWTER), ('', PEWTER),
             ('Modern technology.', BRASS), ('Old-fashioned craftsmanship.', BRASS),
             ('', PEWTER), (status, IVORY)]
@@ -114,22 +114,31 @@ def print_banner(pack_name='Wulfgaard Nodes', version='dev', node_count=0,
     """Print once per invocation; branding errors never need to block node registration."""
     if os.environ.get('WULFGAARD_NO_BANNER', '').lower() in ('1','true','yes','on'):
         return
-    
-    # Prefer the original console when a real terminal is available.
-    # Preserve explicitly supplied streams and redirected output.
+    # A host logger may strip true-color ANSI from its wrapped stdout.
+    # Only bypass a non-terminal wrapper when the original is a live TTY.
+    # Explicit streams (including captured/redirected logs) remain untouched.
+    force = force_color or os.environ.get('WULFGAARD_FORCE_COLOR', '').lower() in ('1','true','yes','on')
     if stream is None:
         stream = sys.stdout
         original = sys.__stdout__
-
-        if (
-            original is not None
-            and not original.closed
-            and original.isatty()
-        ):
-            stream.flush()
-            stream = original
-    
-    force = force_color or os.environ.get('WULFGAARD_FORCE_COLOR', '').lower() in ('1','true','yes','on')
+        try:
+            # A StringIO or explicitly redirected stream must remain captured.
+            # Host wrappers typically expose the underlying file descriptor.
+            if (original is not None and original is not stream
+                    and not original.closed and original.isatty()
+                    and stream.fileno() == original.fileno()):
+                stream.flush()
+                stream = original
+        except (AttributeError, OSError, ValueError, TypeError):
+            # Some ComfyUI logging wrappers do not expose fileno. The known
+            # console fix is available explicitly with FORCE_COLOR in that case.
+            if force and not isinstance(stream, io.IOBase):
+                try:
+                    if original is not None and not original.closed and original.isatty():
+                        stream.flush()
+                        stream = original
+                except Exception:
+                    pass
     try:
         color = _supports_color(stream, force)
         if color:

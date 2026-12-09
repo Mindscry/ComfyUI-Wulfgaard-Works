@@ -44,3 +44,12 @@
 .krea-dashboard .ks-status-stale { color: var(--ks-warning); }
 .krea-dashboard .ks-status-invalid { color: #fca5a5; }
 .krea-dashboard .ks-maker { color: var(--ks-intermediate); text-align: center; font-size: 10px; font-style: italic; margin-top: 7px; padding-top: 5px; border-top: 1px solid var(--ks-border); }
+
+/* Shared layout: scrolling is confined to the data region, not the identity. */
+.krea-dashboard { display: flex; flex-direction: column; overflow: hidden; }
+.krea-dashboard .ks-header, .krea-dashboard .ks-maker { flex: 0 0 auto; }
+.krea-dashboard .ks-brand { display: flex; align-items: center; gap: 5px; color: #B49A6C; }
+.krea-dashboard .ks-emblem { width: 20px; height: 20px; object-fit: contain; }
+.krea-dashboard .ks-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.krea-dashboard .ks-scroll > * { display: flow-root; }
+.krea-dashboard .ks-warning-count { flex-basis: 100%; color: var(--ks-warning); font-size: 10px; }
