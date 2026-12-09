@@ -1,0 +1,16 @@
+
+[project]
+name = "wulfgaard-works"
+description = "Model-agnostic resolution planning and intelligent upscale control for ComfyUI."
+version = "0.7.1"
+license = { file = "LICENSE" }
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/Mindscry/ComfyUI-Wulfgaard-Works"
+Documentation = "https://github.com/Mindscry/ComfyUI-Wulfgaard-Works#readme"
+"Bug Tracker" = "https://github.com/Mindscry/ComfyUI-Wulfgaard-Works/issues"
+
+[tool.comfy]
+PublisherId = "wulfgaard"
+DisplayName = "Wulfgaard Works"
