@@ -54,7 +54,7 @@ Do not install legacy ComfyUI-KREA-Studio packages alongside this package, as th
 4. Connect the model and source image to ComfyUI's native Upscale Image (using Model) node.
 5. Connect the resulting image to the native Upscale Image node.
 6. Connect the controller's target_width and target_height outputs to the corresponding resizing inputs.
-7. Disable cropping to preserve the calculated dimensions and execute the workflow.
+7. Disable cropping, connect the resulting image to Preview Image or Save Image, and execute the workflow.
 
 The controller calculates the required dimensions automatically. It does not perform the image enlargement itself.
 
