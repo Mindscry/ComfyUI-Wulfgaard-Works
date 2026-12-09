@@ -101,6 +101,21 @@ node tests/test_readout.cjs
 
 Node.js is required only for the JavaScript development tests, not normal operation.
 
+## Acknowledgments
+
+- [ComfyUI](https://github.com/Comfy-Org/ComfyUI) — The extensible platform upon which these instruments are built.
+- [Lonecat's LC123 Nodes](https://github.com/lonecatone23/ComfyUI_LC123_nodes) — Inspiration for console branding, image diagnostics, and terminal compatibility techniques.
+
+Wulfgaard Works appreciates the developers whose open-source contributions make the ComfyUI ecosystem possible.
+
+## License
+
+Copyright © 2026 Wulfgaard.
+
+This software is distributed under the GNU General Public License v3.0 (GPL-3.0-only). See [LICENSE](LICENSE) for the complete license terms.
+
+The software is provided without warranty. The Wulfgaard Works name and maker's mark do not imply endorsement of independently modified distributions.
+
 ## Support the Workshop
 
 If these instruments improve your creative workflow, consider supporting continued development.
