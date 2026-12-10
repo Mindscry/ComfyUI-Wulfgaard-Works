@@ -1,5 +1,13 @@
 # Compatibility & Validation
 
+## v0.9.0 — Public Release Validation
+
+The initial public release retains the validated v0.8.0 functional implementation.
+
+Release-specific validation completed successfully, including Registry validation, distribution packaging, automated regression testing, clean installation, example workflow execution and frontend presentation.
+
+No functional changes or additional runtime dependencies were introduced.
+
 ## Wulfgaard Works — Resolution Instruments v0.8.0
 
 ### Validated ComfyUI Environment
