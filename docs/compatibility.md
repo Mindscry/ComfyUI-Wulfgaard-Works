@@ -6,9 +6,9 @@
 
 | Component | Validated Version |
 |---|---|
-| ComfyUI | INSERT VERSION |
-| ComfyUI Frontend | INSERT VERSION |
-| Python | INSERT VERSION |
+| ComfyUI | 0.46.0 |
+| ComfyUI Frontend | 1.59.6 |
+| Python | 3.13.14 |
 | Operating System | Windows 11 |
 | GPU | NVIDIA GeForce RTX 4080 |
 
