@@ -14,3 +14,4 @@ Documentation = "https://github.com/Mindscry/ComfyUI-Wulfgaard-Works#readme"
 [tool.comfy]
 PublisherId = "wulfgaard"
 DisplayName = "Wulfgaard Works"
+Icon = "https://raw.githubusercontent.com/Mindscry/ComfyUI-Wulfgaard-Works/main/docs/images/registry-icon.png"
