@@ -2,7 +2,7 @@
 Modern technology. Old-fashioned craftsmanship.
 
 ## Artwork tooling
-Terminal artwork generation is maintained separately in GLYPH. The node pack retains its embedded console pixel maps and frontend emblem; no GLYPH or Pillow installation is required. See [Console branding](docs/console-branding-v0.1.md).
+Terminal artwork generation is maintained separately in GLYPH. The node pack retains its embedded console pixel maps and frontend emblem; no GLYPH or Pillow installation is required. See [Console branding](console-branding-v0.1.md).
 
 ## v0.7 — Interaction & Reliability
 - Incorporates my validated +12 pixel measurement allowance in `web/shared/layout.js`. The Chromium fixture now requires zero overflow for Auto-Fit and explicit Fit to Content on a Fixed node. Real ComfyUI sizing is still host-dependent.
