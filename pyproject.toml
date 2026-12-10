@@ -2,7 +2,7 @@
 [project]
 name = "wulfgaard-works"
 description = "Model-agnostic resolution planning and intelligent upscale control for ComfyUI."
-version = "0.9.0"
+version = "0.9.1"
 license = { file = "LICENSE" }
 dependencies = []
 
