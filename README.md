@@ -103,6 +103,8 @@ The controller supports target dimensions up to 16,384 pixels per edge. This is 
 
 Indirect dependencies, subgraphs and older ComfyUI frontend versions may limit live-preview and dashboard functionality.
 
+See [Compatibility & Validation](docs/compatibility.md) for tested environments and distribution validation details.
+
 ## Development
 
 Development history and architectural notes are available in the [documentation](docs/development-history.md).
