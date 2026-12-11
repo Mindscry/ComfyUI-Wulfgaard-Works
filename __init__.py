@@ -1,5 +1,5 @@
 # Authoritative package release version (without the display prefix "v").
-__version__ = "0.9.1"
+__version__ = "0.9.2"
 
 from .nodes.upscale_calculator import KREAUpscaleCalculator
 from .nodes.resolution_controller import KREAResolutionController

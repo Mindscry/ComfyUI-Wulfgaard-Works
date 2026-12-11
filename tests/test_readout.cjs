@@ -128,3 +128,193 @@ sameId.widgets[0].panel.children=[];tick();assert.equal(sp.children.length,0);ap
 for(const n of [calc,fresh,controller,lc,simple,routed,unknown,sameId])n.onRemoved();assert.equal(timers.size,0);sameId.onRemoved();assert.equal(timers.size,0);
 sameId.onExecuted({krea_resolution:[payload]});sameId.onAdded();assert.equal(timers.size,1);assert.match(sp.textContent,/Awaiting execution/);sameId.onRemoved();assert.equal(timers.size,0);
 console.log('v0.7 reliability tests passed: shared clock, reroutes, cycles, indirect stale state, workflow isolation, error recovery, background pause, teardown');
+
+// v0.9.2: failed native dependency lookups must not discard backend history.
+app.canvas = undefined;
+app.extensionManager.workflow = undefined;
+app.extensionManager.lastExecutionError = null;
+settings.clear();
+
+const brokenLink = () => {
+    throw new TypeError(
+        "Cannot read properties of undefined (reading 'getLinks')"
+    );
+};
+
+for (const cls of [
+    'KREAStudioResolutionController',
+    'WulfgaardResolutionControllerSimple'
+]) {
+    const instrument = makeNode(cls);
+
+    const source = {
+        id: 61,
+        comfyClass: 'EmptyImage',
+        inputs: [],
+        widgets: [{name:'width', value:1248}]
+    };
+
+    const subgraph = {
+        id: 62,
+        type: 'Subgraph',
+        inputs: [{name:'external', link:7}],
+        getInputNode: () => source
+    };
+
+    instrument.inputs = [
+        {name:'upscale_model', link:1},
+        {name:'image', link:2}
+    ];
+
+    instrument.getInputNode = i => [loader, subgraph][i];
+
+    instrument.widgets = [
+        nativeWidget('resolution_mode', 'Scale'),
+        nativeWidget('target_scale', 2)
+    ];
+
+    extension.nodeCreated(instrument);
+    const panel = instrument.widgets.at(-1).panel;
+
+    const generated = {
+        ...data,
+        loader_context: null,
+        settings: {
+            resolution_mode: 'Scale',
+            target_scale: 2
+        },
+        resolution_mode: 'Scale',
+        desired_scale: 2,
+        resize_factor: .5,
+        source_width: 1248,
+        source_height: 1664,
+        source_megapixels: 2.076672,
+        aspect_ratio: '3:4',
+        target_width: 2496,
+        target_height: 3328,
+        output_megapixels: 8.306688,
+        intermediate_width: 4992,
+        intermediate_height: 6656,
+        intermediate_megapixels: 33.226752,
+        intermediate_buffer_gb: .398721024
+    };
+
+    // Resolvable subgraph with an external input.
+    instrument.onExecuted({krea_resolution:[generated]});
+    assert.match(panel.textContent, /2496 × 3328/);
+    assert.match(panel.textContent, /Live preview unavailable/);
+
+    // Observable upstream edits must still invalidate history.
+    source.widgets[0].value = 1250;
+    tick();
+    assert.match(panel.textContent, /Dependencies changed/);
+
+    // Reproduce the CREATE dependency-resolution exception.
+    subgraph.getInputNode = brokenLink;
+    instrument.onExecuted({krea_resolution:[generated]});
+
+    assert.match(panel.textContent, /2496 × 3328/);
+    assert.match(panel.textContent, /Last backend result · not live/);
+    assert.match(panel.textContent, /upstream inspection incomplete/);
+
+    // Observation must not destroy the historical result.
+    tick();
+    assert.doesNotMatch(panel.textContent, /Unable to display result/);
+
+    // Settings changes cannot authorize an unverified live estimate.
+    instrument.widgets[1].value = 3;
+    tick();
+    assert.doesNotMatch(panel.textContent, /Live estimate/);
+
+    // Known dependencies remain observable despite an unknown branch.
+    loader.widgets[0].value = 'Other model';
+    tick();
+    assert.match(panel.textContent, /Dependencies changed/);
+
+    loader.widgets[0].value = 'Remacri';
+    tick();
+
+    // Resolving a previously unknown dependency requires re-execution.
+    subgraph.getInputNode = () => source;
+    tick();
+    assert.match(panel.textContent, /Dependencies changed/);
+
+    instrument.onExecuted({krea_resolution:[generated]});
+    assert.match(panel.textContent, /2496 × 3328/);
+
+    // Also handle exceptions at the instrument's own input boundary.
+    instrument.getInputNode = i => {
+        if (i === 1) return brokenLink();
+        return loader;
+    };
+
+    instrument.onExecuted({krea_resolution:[generated]});
+    assert.match(panel.textContent, /upstream inspection incomplete/);
+
+    tick();
+    assert.match(panel.textContent, /2496 × 3328/);
+
+    instrument.onRemoved();
+}
+
+// Even known loaders cannot enable estimates with incomplete snapshots.
+const guarded = makeNode('KREAStudioUpscaleCalculator');
+
+guarded.inputs = [
+    {name:'upscale_model', link:1},
+    {name:'other', link:2}
+];
+
+guarded.getInputNode = i => i === 0 ? loader : brokenLink();
+guarded.widgets = [nativeWidget('desired_scale', '1.5×')];
+
+extension.nodeCreated(guarded);
+const gp = guarded.widgets.at(-1).panel;
+
+const guardedPayload = {
+    ...payload,
+    loader_context: {
+        upscale_model: context.upscale_model
+    },
+    settings: {
+        desired_scale: '1.5×'
+    }
+};
+
+guarded.onExecuted({krea_resolution:[guardedPayload]});
+assert.match(gp.textContent, /upstream inspection incomplete/);
+
+guarded.widgets[0].value = '2×';
+tick();
+assert.doesNotMatch(gp.textContent, /Live estimate/);
+
+// Recovery must require a new baseline.
+guarded.inputs.pop();
+tick();
+assert.match(gp.textContent, /Dependencies changed/);
+
+guarded.onExecuted({krea_resolution:[guardedPayload]});
+assert.match(gp.textContent, /Live estimate/);
+
+// Native link lookup failure must degrade to stale, not throw.
+guarded.getInputLink = brokenLink;
+tick();
+assert.match(gp.textContent, /Inputs changed/);
+
+delete guarded.getInputLink;
+tick();
+assert.match(gp.textContent, /Live estimate/);
+
+// Native node lookup failure must behave equivalently.
+guarded.getInputNode = brokenLink;
+tick();
+assert.match(gp.textContent, /Inputs changed/);
+
+guarded.getInputNode = () => loader;
+tick();
+assert.match(gp.textContent, /Live estimate/);
+
+guarded.onRemoved();
+assert.equal(timers.size, 0);
+
+console.log('v0.9.2 dependency failure regression cases passed');

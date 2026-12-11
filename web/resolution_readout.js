@@ -229,11 +229,21 @@ app.registerExtension({
             const prefs = preferences(app);
             contextualControls(node, kind, hiddenByUs, prefs.contextual);
             const context = readContext(node, kind), settings = readSettings(node, kind);
-            const snapshot = last && (count > 1 || !last.loader_context || !settings) ? dependencySnapshot(node) : null;
+            const snapshot = last ? dependencySnapshot(node) : null;
+            const historicalOnly = last && (
+                count > 1 ||
+                !last.loader_context ||
+                !settings ||
+                !baseline?.complete ||
+                !snapshot?.complete
+            );
             const nativeError = instrumentError(app, node);
             if (!nativeError) dismissedError = null;
             const error = nativeError?.key === dismissedError ? null : nativeError;
-            const next = JSON.stringify([context, settings, prefs, snapshot, error]);
+            const next = JSON.stringify([
+                context, settings, prefs,
+                historicalOnly ? snapshot : null, error
+            ]);
             if (!force && signature === next) return;
             signature = next;
             if (error) {
@@ -256,12 +266,18 @@ app.registerExtension({
                     }
                 }
                 showEmpty("Inputs changed · stale", "Source or model connection/selection changed. Queue to inspect the actual input objects.", "stale");
-            } else if ((count > 1 || !last.loader_context || !settings) && baseline !== null && snapshot !== baseline) {
+            } else if (historicalOnly && baseline !== null &&
+                (snapshot.signature !== baseline.signature ||
+                snapshot.complete !== baseline.complete)) {
                 showEmpty("Dependencies changed · stale", "An observed upstream selection or connection changed. Queue to update; indirect inputs cannot be verified from the browser.", "stale");
-            } else if (count > 1 || !last.loader_context || !settings) {
+            } else if (historicalOnly) {
                 // Never assume a linked widget or indirect upstream graph is unchanged.
                 showData(last, false);
-                layout.appendDetail(element("div", "ks-footer", "Live preview unavailable for these inputs; run the workflow to update."));
+                layout.appendDetail(element("div", "ks-footer",
+                    !baseline?.complete || !snapshot?.complete ?
+                        "Live preview unavailable: upstream inspection incomplete. Queue to update." :
+                        "Live preview unavailable for these inputs; run the workflow to update."
+                ));
             } else if (sameSettings(settings, last.settings)) showData(last, false);
             else if (!prefs.preview) {
                 showEmpty("Inputs changed · stale", "Live previews are disabled. Queue to update the calculation.", "stale");
