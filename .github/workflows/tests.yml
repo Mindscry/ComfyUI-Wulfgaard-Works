@@ -51,3 +51,9 @@ jobs:
 
       - name: JavaScript regression tests
         run: node tests/test_readout.cjs
+
+      - name: ASSEMBLER full frontend regression tests
+        run: node tests/test_assembler_preview.cjs
+
+      - name: ASSEMBLER Lite frontend regression tests
+        run: node tests/test_assembler_lite.cjs

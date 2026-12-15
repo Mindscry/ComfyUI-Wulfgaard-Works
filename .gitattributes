@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Preserve canonical starter-library bytes across operating systems.
+example_libraries/**/*.txt text eol=lf

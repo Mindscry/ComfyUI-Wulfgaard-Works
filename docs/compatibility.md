@@ -1,12 +1,18 @@
 # Compatibility & Validation
 
-## ASSEMBLER — Phase I validation (v0.10.0 development)
+## v0.10.0 — ASSEMBLER Phase I validation
 
 The standalone parser, TXT ingestion, deterministic resolution, manual overrides, both node adapters and first-start storage have been accepted on the maintainer's Windows ComfyUI installation. The full and Lite nodes were tested in CREATE, with separate composition and image-generation seeds. The maintainer recorded all 14 full-node live checks and seven storage checks as passing, and signed off the Lite interface after a panel layout correction. The original acceptance checklists are retained in the repository's Git history.
 
 The tested cross-environment fixtures include inline and nested choices and the DEMO library with manual overrides at seed 42. Storage validation covered fresh and existing installations, repeated startup, edited and deleted collections, invalid configuration and restoration. The failure warning leaves all five instruments registered. These observations do not establish compatibility with every host, operating system or Python RNG implementation.
 
-The ESSENTIALS distribution assets have passed automated grammar, reference, resolution and provisioning tests, including a model-free Lite example. Real frontend import, fresh distribution installation and final v0.10.0 Registry validation remain release gates. The exact current host versions and final regression matrix will be recorded with publication.
+The ESSENTIALS distribution assets passed automated grammar, reference, resolution and provisioning tests. The maintainer reported successful F2 local acceptance and additional multi-tab stress testing. Fresh installation and persistence were tested against a disposable storage root in the earlier F1 acceptance; final Registry archive installation is a separate release gate.
+
+### Pre-release CI baseline
+
+Commit `8f7a27cf644663b1c1b64b0a89aa0a05af7ea7a3` (F2) passed the Regression Tests workflow on Ubuntu and Windows with Python 3.12 and 3.13, using Node.js 24. The run included the 238-test Python discovery suite, console branding and the Resolution JavaScript regression. The two ASSEMBLER JavaScript suites passed separately during local acceptance; the v0.10.0 release candidate adds both to the CI workflow. Windows symlink-dependent checks may skip when the platform disallows symlink creation. The previous Windows CI failure was corrected by canonicalizing the test fixture's temporary root; production provisioning behavior was unchanged.
+
+The final versioned commit must pass the expanded matrix, Registry validation, archive inspection and clean-install smoke tests before publication. The historical host versions below describe v0.8.0 validation, not a newly measured v0.10.0 environment.
 
 ## v0.9.0 — Public Release Validation
 

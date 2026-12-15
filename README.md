@@ -6,6 +6,8 @@ Model-agnostic instruments for ComfyUI: deterministic prompt composition, resolu
 
 ## Instruments
 
+[What’s new in v0.10.0](docs/releases/v0.10.0.md)
+
 | Instrument | Purpose |
 | --- | --- |
 | ASSEMBLER (Wulfgaard) | Dedicated deterministic wildcard composition with selection breakdown and JSON manifest. |
@@ -49,6 +51,8 @@ On first startup, Wulfgaard Works provisions two original starter collections un
 | --- | --- |
 | ASSEMBLER DEMO | Three small lists for tutorials and reproducibility. |
 | ASSEMBLER ESSENTIALS | 36 TXT files, 1,020 entries, including 30 complete portrait, landscape and science-fiction templates. |
+
+**Choose a library explicitly.** A blank library field means inline-only composition; ASSEMBLER does not search across installed collections. The current library field is a text entry, not a dropdown.
 
 Set the library field to `ASSEMBLER ESSENTIALS` and try `__templates/science-fiction__`, `__templates/portrait__` or `__templates/landscape__`. Browse the [Essentials inventory](example_libraries/ESSENTIALS.md), add your own UTF-8 TXT collections, and combine references in your own prompts.
 
@@ -108,7 +112,7 @@ Use ComfyUI's workflow template browser or download the JSON directly. All examp
 
 ## Compatibility and development
 
-See [Compatibility & Validation](docs/compatibility.md) for tested environments and distribution details. [Development history](docs/development-history.md) records earlier architectural work. Automated regression tests (run from the source repository):
+See [Compatibility & Validation](docs/compatibility.md) for tested environments and distribution details. [Release notes](docs/releases/v0.10.0.md) record this release; [development history](docs/development-history.md) retains earlier Resolution Instruments architectural work. Automated regression tests (run from the source repository):
 
 ```bash
 python -m unittest discover -s tests

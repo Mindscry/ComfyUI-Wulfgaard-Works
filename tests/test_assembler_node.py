@@ -11,6 +11,7 @@ import math
 from pathlib import Path
 import sys
 import tempfile
+import tomllib
 import types
 import unittest
 from unittest.mock import patch
@@ -256,7 +257,9 @@ class NodeTests(unittest.TestCase):
             self.assertEqual(set(pkg.NODE_CLASS_MAPPINGS), {"KREAStudioUpscaleCalculator", "KREAStudioResolutionController", "WulfgaardResolutionControllerSimple", "WulfgaardAssembler", "WulfgaardAssemblerLite"})
             self.assertEqual(set(pkg.NODE_DISPLAY_NAME_MAPPINGS), set(pkg.NODE_CLASS_MAPPINGS))
             self.assertEqual(pkg.NODE_CLASS_MAPPINGS["WulfgaardAssembler"].RETURN_NAMES, Node.RETURN_NAMES)
-            self.assertEqual(pkg.__version__, "0.9.2")
+            with (ROOT / "pyproject.toml").open("rb") as file:
+                metadata = tomllib.load(file)
+            self.assertEqual(pkg.__version__, metadata["project"]["version"])
             self.assertEqual(pkg.WEB_DIRECTORY, "./web")
             self.assertEqual(calls[0]["node_count"], 5)
             self.assertEqual(pkg.NODE_CLASS_MAPPINGS["WulfgaardAssemblerLite"].RETURN_NAMES, ("prompt",))

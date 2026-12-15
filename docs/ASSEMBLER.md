@@ -46,7 +46,7 @@ __templates/science-fiction__
 
 Enter one reference at a time for a complete scene, or combine smaller wildcard entries within your own prompt. [Browse the starter inventory](../example_libraries/ESSENTIALS.md) for reference names and composition suggestions. The starter content is ordinary TXT; adapt your installed copy or duplicate it into a separate named collection. No other custom nodes are required to execute ASSEMBLER's examples. Image generation itself requires a separate model and workflow.
 
-The `library` field accepts one exact collection folder name, not a filesystem path. Blank means inline-only composition. Each collection lives under the configured ComfyUI user directory:
+The `library` field is a text entry. Enter one exact collection folder name, not a filesystem path. Blank means inline-only composition: the node does not automatically select ESSENTIALS or search all installed collections. If you want a ready-to-use starting point, open the [Lite Essentials example](../example_workflows/assembler-lite.json), which already selects the correct library. Each collection lives under the configured ComfyUI user directory:
 
 ```text
 user/__wulfgaard_works/assembler/libraries/
