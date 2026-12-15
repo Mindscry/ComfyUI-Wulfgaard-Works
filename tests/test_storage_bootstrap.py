@@ -23,7 +23,10 @@ class StorageTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.base = Path(temp.name)
+        # Match the canonical root used by bootstrap._system_root. A host
+        # temporary directory can be reached through an alias (e.g. Windows
+        # short names); the fault-injection path must use the same spelling.
+        self.base = Path(temp.name).resolve(strict=True)
         self.user = self.base / "relocated user"
         self.root = self.user / "__wulfgaard_works"
         self.libraries = self.root / "assembler" / "libraries"
@@ -38,7 +41,9 @@ class StorageTests(unittest.TestCase):
         return bootstrap.initialize_storage(self.host, package_root=package_root)
 
     def assert_status(self, status):
-        self.assertEqual(self.init(), {"assembler-demo": status})
+        result = self.init()
+        self.assertEqual(set(result), {"assembler-demo", "assembler-essentials"})
+        self.assertEqual(result["assembler-demo"], status)
 
     def source_copy(self):
         source = self.base / "package"
@@ -213,7 +218,7 @@ class StorageTests(unittest.TestCase):
         self.assertFalse(self.receipt.exists())
         self.assertFalse(self.demo.exists())
         missing.write_bytes(data)
-        self.assertEqual(self.init(source), {"assembler-demo": "installed"})
+        self.assertEqual(self.init(source), {"assembler-demo": "installed", "assembler-essentials": "installed"})
 
     def test_linked_source_rejected(self):
         source = self.source_copy()

@@ -1,0 +1,32 @@
+# Wulfgaard Works | ASSEMBLER ESSENTIALS
+# subjects/creatures
+a red fox
+a gray wolf
+a snowshoe hare
+a European hedgehog
+a river otter
+a great blue heron
+a barn owl
+a red-tailed hawk
+a kingfisher
+a raven
+a mountain goat
+a red deer
+a bighorn sheep
+a wild horse
+a gray squirrel
+a pine marten
+a harbor seal
+a humpback whale
+a sea turtle
+a manta ray
+a green tree frog
+a dragonfly
+a luna moth
+a bumblebee
+a monarch butterfly
+a sandhill crane
+a puffin
+a woodpecker
+a black bear
+a lynx

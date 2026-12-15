@@ -1,0 +1,12 @@
+# Wulfgaard Works | ASSEMBLER ESSENTIALS
+# Complete science-fiction compositions
+A science-fiction concept illustration of __subjects/vehicles__ redesigned for an extraterrestrial research expedition, positioned in __environment/natural__. __lighting/cinematic__, __composition/perspective__, palette of __aesthetic/palette__.
+A futuristic research settlement inspired by __environment/architecture__. A distant alien horizon, __lighting/atmospheric__, __composition/framing__, __aesthetic/direction__.
+A modular orbital habitat interior inspired by __environment/interior__, with surfaces of __details/material__ and __details/accents__. __lighting/studio__, __composition/perspective__, technical concept art.
+A futuristic city inspired by __environment/urban__, with carefully integrated structures and a quiet pedestrian foreground. __lighting/cinematic__, palette of __aesthetic/palette__, __aesthetic/medium__.
+A science-fiction design study of a compact spacecraft, with __details/material__ panels, __details/pattern__, and __details/accents__. __lighting/studio__, __composition/framing__, precise industrial design.
+An adult planetary researcher in __wardrobe/futuristic__ exploring __environment/natural__. __composition/pose__, __lighting/natural__, __aesthetic/medium__, palette of __aesthetic/palette__.
+A remote observatory inspired by __environment/architecture__, built on an uninhabited moon. {3::__lighting/cinematic__|1::__lighting/atmospheric__}, __composition/perspective__, __aesthetic/direction__.
+A futuristic object inspired by __subjects/still-life__, built from __details/material__ with __details/accents__. __lighting/studio__, __aesthetic/medium__, __composition/framing__.
+A panoramic scene of a peaceful futuristic transport hub, inspired by __environment/architecture__, with vehicles inspired by __subjects/vehicles__. __lighting/atmospheric__, palette of __aesthetic/palette__.
+A distant spacecraft above a ringed planet, {2::soft reflected planetary light|1::{cool starlight|warm sunlight}} across __details/material__ surfaces. __composition/framing__, __aesthetic/medium__, __aesthetic/direction__.

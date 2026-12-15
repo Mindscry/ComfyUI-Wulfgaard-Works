@@ -1,0 +1,32 @@
+# Wulfgaard Works | ASSEMBLER ESSENTIALS
+# appearance/hair/color
+jet black
+blue-black
+soft black
+espresso brown
+dark chestnut
+warm chestnut
+medium brown
+hazelnut brown
+ash brown
+golden brown
+caramel brown
+light brown
+dark auburn
+rich copper
+burnished copper
+ginger red
+strawberry blond
+honey blond
+golden blond
+sandy blond
+wheat blond
+ash blond
+platinum blond
+pearl white
+steel gray
+silver gray
+charcoal gray
+salt-and-pepper
+muted lavender
+deep teal

@@ -1,17 +1,120 @@
 # Wulfgaard Works | ASSEMBLER
 
-**Structured Prompt Composition**  
+**Structured prompt composition**  
 *Chance, with craftsmanship.*
 
-Target release: Wulfgaard Works v0.10.0. Development branch: `dev/0.10.0`.
-Phase I-A implements the standalone parser; Phase I-B adds read-only TXT
-library ingestion. Neither resolves choices, consumes a seed, or registers a
-ComfyUI node. Existing Resolution Instruments and package version metadata
-are unchanged.
+ASSEMBLER composes ordinary text, wildcard libraries and nested choices into a reproducible prompt. It requires no image model, GPU inference, language model or additional Python dependencies. Its output is a standard ComfyUI STRING, compatible with any workflow that accepts text.
 
-## Phase I-A — Grammar and parser
+## Choose your instrument
 
-### Public API
+| | ASSEMBLER (Wulfgaard) | ASSEMBLER (Lite) |
+| --- | --- | --- |
+| Purpose | Dedicated procedural composition | Everyday prompt editor |
+| Wildcard processing | Always on | Off by default; enable when needed |
+| Composition settings | Visible | Revealed in Wildcard Mode |
+| Diagnostics | Visible after execution | Expand **Show last composition** |
+| Outputs | Prompt, breakdown, manifest | Prompt |
+
+Both use the same engine. Lite is not a reduced-capability composition engine. In direct mode, it returns the exact authored text, without parsing, library access, random draws or manual selection validation. Hidden composition settings remain in the workflow. When enabled, Lite behaves identically to the full node; expand **Show manual selections** to edit overrides. The disclosure state and last successful execution are not saved as workflow settings. Older frontends may leave controls visible or lack the custom preview panel.
+
+## Start composing
+
+Add a node under **Wulfgaard Works / Composition** or open an [example workflow](../example_workflows/assembler-inline.json). Enable Wildcard Mode in Lite. Enter:
+
+```text
+A {red|blue|silver} dragon guarding a {castle|cave}.
+```
+
+Set `composition_seed` to `42`, control after generate to **fixed**, and leave `library` blank. To force blue, enter `{"1":2}` in the separate `manual_selections` field. Queue the node. The result is `A blue dragon guarding a castle.` Change the seed to 0 with the same override for `A blue dragon guarding a cave.` Clear the override to randomize both decisions.
+
+Composition seed and image-generation seed are independent. Fix the composition seed to generate different visual interpretations of one prompt, or randomize both to explore composition and imagery. The preview reports the seed and result of the last successful execution, not the next seed in the widget. A failed execution can leave the previous successful preview visible; consult ComfyUI's error message. Connect `prompt` to your text encoder, Creative Assistant, or any other compatible STRING input.
+
+## Use a library
+
+Wulfgaard Works provisions two independent starter collections on first startup (see [Storage and starter libraries](ASSEMBLER-STORAGE.md)).
+
+- **ASSEMBLER DEMO**: three small TXT files for learning, examples and reproducibility.
+- **ASSEMBLER ESSENTIALS**: 36 files, 1,020 original entries, including 30 complete portrait, landscape and science-fiction templates. No external models, embeddings or LoRAs required by ASSEMBLER.
+
+Set `library` to `ASSEMBLER ESSENTIALS` and try any of these templates with Wildcard Mode enabled:
+
+```text
+__templates/portrait__
+__templates/landscape__
+__templates/science-fiction__
+```
+
+Enter one reference at a time for a complete scene, or combine smaller wildcard entries within your own prompt. [Browse the starter inventory](../example_libraries/ESSENTIALS.md) for reference names and composition suggestions. The starter content is ordinary TXT; adapt your installed copy or duplicate it into a separate named collection. No other custom nodes are required to execute ASSEMBLER's examples. Image generation itself requires a separate model and workflow.
+
+The `library` field accepts one exact collection folder name, not a filesystem path. Blank means inline-only composition. Each collection lives under the configured ComfyUI user directory:
+
+```text
+user/__wulfgaard_works/assembler/libraries/
+    MY COLLECTION/
+        appearance/hair/color.txt
+        wardrobe.txt
+```
+
+Each retained TXT line is one uniformly selectable entry. Use UTF-8 text, forward slashes in nested references, and omit the `.txt` extension: `__appearance/hair/color__`. Empty lines and full-line `#` comments are ignored. Duplicate entries remain separate outcomes. A line may contain a literal phrase, inline choices or references to other files in the same collection. A recognized empty or comment-only TXT file is an error. Non-TXT files are ignored, not executed. Lookup within a collection is case-insensitive; colliding names are rejected. Collection folder names follow the host filesystem's case rules.
+
+## Supported grammar
+
+| Example | Behavior |
+| --- | --- |
+| `A beautiful landscape` | Literal text |
+| `{red\|blue}` | Choose one alternative |
+| `__color__` | Select a line from color.txt |
+| `__appearance/hair/color__` | Select from a nested file |
+| `{3::red\|1::blue}` | Red has three times blue's relative weight |
+| `{red\|{light\|dark} blue}` | Nested choice |
+| `{wearing glasses\|}` | Optional text; an empty alternative is legal |
+| `\{literal\}` | Literal braces in composition mode |
+| `\__color\__` | Literal wildcard delimiters in composition mode |
+
+The engine preserves literal whitespace and Unicode. The pipe separates alternatives only inside choices. Weight notation applies to inline alternatives, not a whole TXT line. Weights are finite nonnegative decimals; at least one weight must be positive. An explicitly selected zero-weight alternative is legal, but it is never drawn randomly. Weights are relative: `3:1` means 75% and 25%, and weights need not sum to 100. They are not model attention weights.
+
+Escape braces, pipes, backslashes, underscores, colons and dollar signs with a backslash. Other backslashes remain literal. Unmatched braces, malformed weights and unterminated references are errors. Glob patterns, multiple-selection prefixes such as `{2$$a|b}`, named relational bindings and intentional recursive loops are not supported in this release. ComfyUI native dynamic-prompt expansion is disabled for ASSEMBLER inputs in both interfaces. Downstream nodes may still deliberately alter the composed text.
+
+## Manual selection
+
+The full node's breakdown and Lite's optional composition panel show structural decision addresses and one-based option numbers. Enter a JSON object in `manual_selections` to force options. The template and JSON are separate fields.
+
+| Address | Meaning |
+| --- | --- |
+| `1` | First root decision |
+| `2` | Second root decision |
+| `1/a2/1` | First decision inside root decision 1's second inline alternative |
+| `3/w2/1` | First decision inside root decision 3's second wildcard entry |
+
+For example, use `{red|{blue|green}} {sun|rain}` and `{"1":2,"1/a2/1":2}` at seed 42 to produce `green sun`. The parent choice is pinned so the nested green option can be reached. Choosing red while keeping the green override produces `UNREACHED_OVERRIDE` instead of silently ignoring it. Repeated wildcard references have independent addresses and draws. JSON duplicate keys, malformed addresses and invalid option numbers are rejected.
+
+Addresses are positional, not permanent identifiers. Review overrides after editing or reordering choices or library entries. The normal random ticket is consumed before a manual selection replaces it. Pinning the already selected option at the same seed preserves other selections if traversal stays the same; choosing a different branch can change subsequent draws.
+
+## Reproducibility and outputs
+
+For reproducible composition, preserve the exact template, seed, library bytes (including file names and line order), manual selections, engine version, resolution settings and a compatible Python RNG implementation. The core uses an isolated deterministic RNG; it never changes global random state. The library revision identifies the exact TXT snapshot, but is not mixed into the seed. Matching golden outputs have been verified across the development environment and a Windows ComfyUI installation; this is not a promise of identical RNG behavior in every future Python release. Image-generation reproducibility is a separate concern.
+
+The full node exposes three STRING outputs: `prompt`, `breakdown` and `manifest`. The manifest schema version is 2; it records the engine version (2), seed, library name and revision, input template, output, resolution limits, manual mapping and ordered selections. Large exact integers are represented by decimal strings; manual tickets are null. The manifest does not embed the library itself, so retain its files if you need historical reproduction. The preview bounds each text field to 20,000 characters; graph outputs remain complete. Lite exposes only the prompt socket and optional human-readable diagnostics.
+
+Named libraries are loaded again at execution time so changes cannot be masked by a stale ComfyUI cache. This can invalidate downstream caches even when the inputs appear unchanged. Inline composition uses normal graph caching. Lite's disabled mode does not request lazy composition inputs, although host graph validation still applies. Modern frontends suppress native composition-seed advancement while Lite is disabled; unsupported frontends may differ.
+
+## Troubleshooting
+
+| Symptom | Action |
+| --- | --- |
+| `LIBRARY_NOT_FOUND` | Check the exact folder name and configured user directory. Restore a missing starter manually if desired. |
+| `EMPTY_WILDCARD` or `INVALID_ENCODING` | Remove or populate the empty file; convert legacy encodings to UTF-8 deliberately. |
+| `MISSING_WILDCARD` | Check the reference's path relative to the selected collection. |
+| `CIRCULAR_REFERENCE` | Remove the self-reference or indirect loop from the referenced files. |
+| `UNREACHED_OVERRIDE` | Pin the ancestor branch or remove the unused override. |
+| `OVERRIDE_OUT_OF_RANGE` | Verify the one-based option against the current list. |
+| Preview differs from current settings | Queue again; the panel is historical, not live. |
+| Lite shows literal braces | Enable Wildcard Mode to interpret them. |
+| Storage initialization warning | See [Storage and starter libraries](ASSEMBLER-STORAGE.md). Inline composition remains available. |
+
+## Technical reference
+
+### Parser API
 
 ```python
 from assembler import parse_template, ParseError
@@ -29,7 +132,7 @@ each contains a `Sequence` and an exact `Decimal` selection weight. All AST
 objects carry a half-open `Span(start, end)` in original Python string character
 offsets. Spans refer to the source, not the unescaped text. Error offsets are
 zero-based; line and column are one-based, with LF as the line separator.
-This tree is the contract for the next milestones, not a serialized manifest.
+This tree is an internal syntax representation, not a serialized manifest.
 
 ### Supported grammar
 
@@ -61,7 +164,7 @@ separate alternatives. A reference can contain Unicode letters or numbers,
 ASCII spaces, underscores, periods, hyphens, plus signs, and slash-separated
 segments. Leading/trailing whitespace, empty segments, `.` and `..`, absolute
 paths, and backslash separators are rejected. Reference names retain source
-case: normalization and filesystem containment belong to Phase I-B.
+case: normalization and filesystem containment belong to the library loader.
 
 At the start of an alternative, a single token followed by `::` is reserved
 for a weight (optional surrounding horizontal whitespace). Plain finite
@@ -83,24 +186,10 @@ simple dotted binding forms (`{{operative.name}}`) are explicitly rejected
 rather than silently interpreted as supported features. Additional future
 syntax has not been specified or implemented.
 
-### Local acceptance
 
-From the repository root:
+### Library API and snapshot
 
-```powershell
-python -m unittest discover -s tests -p "test_assembler_parser.py" -v
-python -m unittest discover -s tests
-```
-
-The first command is the focused standalone test suite. The second is the
-existing repository-wide regression command. Run the existing JavaScript
-regression suite as well if available (`node tests/test_readout.cjs`).
-The Phase I-A delivery was tested with Python 3.13.5 in isolation; the full
-repository and ComfyUI runtime must still be checked locally.
-
-## Phase I-B — TXT library ingestion
-
-### Public API
+#### Public API
 
 ```python
 from assembler import LibraryError, LibraryLimits, load_library
@@ -117,7 +206,7 @@ except LibraryError as exc:
 
 The caller supplies an existing directory. The engine does not assume a
 ComfyUI installation, create a directory, search other roots, or change files.
-The eventual ComfyUI user-data location is an integration decision for I-D.
+The ComfyUI adapter supplies its own authorized collection path.
 
 Example directory (the directory itself is not part of reference names):
 
@@ -129,11 +218,10 @@ wildcards/
   wardrobe.txt
 ```
 
-`__appearance/hair/color__` resolves to the entries from `color.txt` in a
-future resolution pass; `__wardrobe__` names the other file. Paths use forward
+`__appearance/hair/color__` resolves to the entries from `color.txt` during resolution; `__wardrobe__` names the other file. Paths use forward
 slashes in templates even on Windows.
 
-### Library contract
+#### Library contract
 
 - Discover regular `.txt` files recursively, with case-insensitive extension
   recognition. Other file formats are ignored; they are not parsed or executed.
@@ -150,7 +238,7 @@ slashes in templates even on Windows.
   Duplicates remain distinct entries. Multiline entry syntax is deferred.
 - Keep inline expressions, nested references and their whitespace as raw entry
   text. No entry is parsed or randomized during ingestion. Syntax errors inside
-  an entry are therefore not diagnosed here; I-C will handle selected entries.
+  an entry are therefore not diagnosed here; resolution handles selected entries.
 - An empty root is valid (e.g., for an inline-only prompt). A recognized empty
   or comment-only TXT file is an error. Any library error aborts the entire load;
   no partial snapshot is returned. `lookup()` reports unknown names explicitly.
@@ -160,7 +248,7 @@ slashes in templates even on Windows.
   hardened sandbox against hostile concurrent filesystem changes. A root alias
   explicitly supplied by the caller is resolved to its authorized target.
 
-### Snapshot and revision
+#### Snapshot and revision
 
 `load_library()` returns a `LibrarySnapshot` with the following fields:
 
@@ -192,7 +280,7 @@ with unchanged timestamps. No watcher, implicit refresh, or cache has been
 introduced. A load is a read of the available files, not a filesystem-wide
 atomic transaction; avoid editing the library during a load.
 
-### Resource ceilings
+#### Resource ceilings
 
 Defaults are deliberately configurable using `LibraryLimits`. All limits are
 positive integers and apply to one load.
@@ -211,24 +299,10 @@ blank lines and comments are removed`. Resource ceilings are initial engineering
 choices, not measured universal requirements. Files exceeding limits are not
 silently truncated.
 
-### Local acceptance
 
-```powershell
-python -m unittest discover -s tests -p "test_assembler_library.py" -v
-python -m unittest discover -s tests
-node tests/test_readout.cjs
-```
+### Resolution API and selection mathematics
 
-The standalone suites cover physical line handling, duplicates, UTF-8,
-case-folded collisions, exact lookup, file changes and fingerprints, immutable
-snapshots, limits, links, inaccessible files, and parser interoperability.
-Symlink and FIFO tests skip where the host does not permit those features.
-The existing repository-wide suites and Windows-specific behavior must be
-verified locally.
-
-## Phase I-C — Deterministic resolution
-
-### Public API
+#### Public API
 
 ```python
 from assembler import load_library, resolve, ResolutionError
@@ -250,7 +324,7 @@ The required seed is an unsigned 64-bit Python integer (0 through 2**64 - 1).
 No filesystem access, global RNG changes, model inference, or ComfyUI imports
 occur during resolution. Exceptions never return a partial composition.
 
-### Selection mathematics (random algorithm introduced in engine version 1)
+#### Selection mathematics (random algorithm introduced in engine version 1)
 
 For alternatives with nonnegative weights `w_i`, conditional on reaching that
 choice, the probability of choosing alternative `i` is `w_i / sum(w)`.
@@ -273,7 +347,7 @@ reject candidates outside the interval and draw again. Modulo reduction is
 not used, because it could bias the outcome. A total of one produces ticket
 zero without consuming random bits. Select the first cumulative weight strictly
 greater than the ticket. Zero-weight alternatives cannot be selected randomly. Manual overrides in
-Phase I-E1 may explicitly select them. Equivalent
+may explicitly select them. Equivalent
 relative weights, such as `3:1` and `0.3:0.1`, use identical ticket ranges.
 Wildcard entries are sampled uniformly by their original retained line index;
 duplicates remain separate outcomes. No `weight::` convention is applied to an
@@ -300,14 +374,14 @@ is not promised stable by this package across every future runtime; validate
 golden fixtures before accepting an interpreter upgrade. Engine version is
 separate from the parent Wulfgaard Works release version.
 
-### Trace and result
+#### Trace and result
 
 | Field | Meaning |
 | --- | --- |
 | `text` | Final composed prompt |
 | `composition_seed` | Seed used by the local RNG |
 | `library_revision` | Snapshot SHA-256, or `None` if no snapshot supplied |
-| `engine_version` | Resolution algorithm version (`"2"` as of Phase I-E1) |
+| `engine_version` | Resolution algorithm version (`"2"`) |
 | `limits` | Settings used for the resolution |
 | `selections` | Immutable ordered tuple of `Selection` records |
 | `evaluations` | Number of visited literal, choice and reference AST nodes |
@@ -329,7 +403,7 @@ this is a debugging representation, not a frozen public manifest schema.
 When preserving a composition for future reproduction, save the original
 input template and the relevant library contents alongside the result.
 
-### Failure handling and bounds
+#### Failure handling and bounds
 
 The resolver keeps a case-folded set of currently active wildcard files and
 an ordered stack of their original names. A reference back to any active file
@@ -365,346 +439,18 @@ counts parsed characters, even if no output is produced, and complements the
 node and output limits. These are local resource bounds, not a process-level
 memory or time sandbox. There is no automatic parsed-entry cache yet.
 
-### Local acceptance
+### Integration contract
 
-```powershell
-python -m unittest discover -s tests -p "test_assembler_engine.py" -v
-python -m unittest discover -s tests
-node tests/test_readout.cjs
-```
+The standalone `assembler` package has no ComfyUI dependency. `nodes/assembler.py` adapts it to the host, and `nodes/assembler_lite.py` delegates enabled composition to that adapter. JavaScript presents execution results; it does not resolve choices or access files. The graph seed limit is `2**53 - 1` (exact JavaScript integer range); the standalone core accepts `2**64 - 1`. Manual JSON limits are 1,000,000 characters, 10,000 entries, 4,096 characters per address and positive integer option numbers up to 999,999,999. The adapter confines named library access to the configured collection directory and rejects descendant symlinks and reparse points. Neither node modifies libraries during execution.
 
-The new 48 tests cover exact rational weights, rejection sampling, interval
-boundaries, zero weights, golden seeds, RNG isolation, hash-seed independence,
-selected-branch evaluation, file locations, cycles, resource ceilings, trace
-serialization and snapshot isolation. The combined standalone suite has 114
-tests. No model or GPU is needed. Python 3.13.5 isolated testing is not a
-substitute for the full repository and local ComfyUI acceptance tests.
+## Creative Accessibility — design principle
 
-## Phase I-D — ComfyUI adapter and execution preview
+The interface should translate creative intent into mathematical instructions. Advanced users should always retain the ability to inspect, understand and edit those instructions. Complexity available, never mandatory.
 
-This milestone registers `WulfgaardAssembler`, displayed as **ASSEMBLER
-(Wulfgaard)** under **Wulfgaard Works / Composition**. It is a legacy-style
-ComfyUI node, consistent with the existing instruments. The standalone core
-and its engine version are unchanged; the package release remains 0.9.2
-until release preparation. The startup banner now says Instruments
-and counts all four registered nodes.
+Future interfaces should let artists say: keep this character; make these outfits equally likely; rain should be twice as common as sunshine; this equipment belongs to this character; randomize everything else. Persistent named selections, relational bindings, independent named random streams, graphical probability controls and collection editing are future directions, not current features.
 
-### Architecture: one engine, two consumers
+**Simple by design. Sophisticated by construction.** You're welcome to look under the hood. Bring a math book.
 
-```text
-ComfyUI graph inputs (template, composition_seed, library, manual_selections)
-                    |
-            nodes/assembler.py
-                    |
-     load_library() -> resolve() -> ResolutionResult
-                    |
-        +-----------+-------------+
-        |                         |
-  result: three STRINGs      ui: preview payload
-        |                         |
-  CREATE / other nodes       assembler_preview.js
-```
+Full instruments for dedicated workflows. Lite instruments for integrated workflows. Shared engineering underneath both.
 
-The Python node is an adapter, not a second engine. It translates host inputs
-into the already tested standalone API and returns two separate channels:
-`result` is a tuple in socket order; `ui` is a dictionary whose values are
-lists for ComfyUI execution-message merging. JavaScript reads the payload
-from `onExecuted`. It never parses wildcard syntax, chooses a ticket, reads
-a library, or changes an output. The preview is not serialized in the
-workflow and displays the last successful execution, not live state. A new
-queue is needed after changing a template, seed, library or manual selection. If a run fails,
-ComfyUI reports the Python exception; a previous successful preview may
-remain visible, clearly labeled as historical. Batched execution displays
-the last result. Older frontends lacking DOM widgets retain the STRING
-outputs but may not display the panel.
-
-### Node inputs and controls
-
-| Input | Purpose |
-| --- | --- |
-| `template` | Multiline prompt with ASSEMBLER grammar; connect a STRING or type directly |
-| `composition_seed` | Independent nonnegative integer seed, with native control-after-generate |
-| `library` | Exact single collection folder name; blank means inline-only |
-| `manual_selections` | Optional JSON mapping of decision addresses to one-based options; blank means random |
-
-`dynamicPrompts: False` is deliberate: ComfyUI must not expand inline braces
-before the template reaches ASSEMBLER. Fixed composition seed plus random
-image seed yields multiple visual interpretations of the same prompt. The
-native randomize, increment and decrement options can change composition
-seeds separately. Use a literal fragment or the optional `manual_selections`
-field to force a selection while keeping other decisions randomized. The
-manual field was added in Phase I-E1; it does not implement named record
-bindings or independent random streams.
-
-The node's numeric seed range is 0 through 2^53 - 1, the largest exactly
-representable integer in a JavaScript Number. The standalone Python API
-continues to accept 0 through 2^64 - 1. Restricting the graph widget avoids
-silently rounding two different seeds to the same browser value.
-
-### Library placement and authorization
-
-The node uses a single host-managed collection root below ComfyUI's configured
-user directory (which may differ from its installation directory):
-
-```text
-user/
-  __wulfgaard_works/
-    assembler/
-      libraries/
-        DEMO/
-          appearance/
-            hair.txt
-          wardrobe.txt
-        BLACK FOX/
-          ...
-```
-
-The double-underscore system directory convention is protected from public
-user-directory HTTP endpoints by current ComfyUI. This is a **shared,
-operator-managed collection area**, not a per-user authorization mechanism.
-Anyone allowed to execute arbitrary graphs on the host may select a library
-placed here. Do not place private per-user or sensitive files in this root.
-Older ComfyUI versions may not provide the same HTTP directory protection.
-The node does not use remote paths, accept arbitrary root paths, discover
-other wildcard packs, or create folders during composition. First-start
-provisioning creates the installation-local storage structure and copies the
-bundled demonstration library once, separately from node execution. See
-[Storage and starter libraries](ASSEMBLER-STORAGE.md) for the non-overwrite
-policy and recovery instructions. Copy your own ordinary TXT wildcard
-libraries into individual collection folders. Names are exact folder names as
-resolved by the host filesystem; names within libraries remain case-insensitive
-according to Phase I-B.
-
-The configured user directory is the trusted anchor. Each descendant
-component, including the selected collection root, is checked for symlinks,
-Windows reparse points, and containment before passing it to the core loader.
-Invalid names, missing collections, invalid libraries, and failed resolution
-raise explicit errors. No source files are modified. Like the core loader,
-these checks are for ordinary local use, not a hardened sandbox against
-malicious concurrent filesystem mutation or hostile host administrators.
-
-### Graph caching
-
-ComfyUI's `IS_CHANGED` compares an extra cache token between executions. It
-receives constants rather than resolved upstream values. A stable token for
-an empty literal library allows ordinary graph caching based on template and
-seed. Named, linked or unknown library inputs return `float("nan")`, the
-ComfyUI convention for an always-changed input. This intentionally reloads
-named libraries at execution time and avoids stale wildcard text after an
-in-place edit. It also avoids fingerprinting the library twice per execution.
-The tradeoff is that named-library executions can invalidate downstream
-caches even if the seed and files have not changed. We will measure the
-impact before adding more sophisticated cache behavior. A library revision
-is always taken from the actual snapshot used to resolve the prompt.
-
-### Outputs and interoperability
-
-| Socket | Contract |
-| --- | --- |
-| `prompt` | Complete resolved text, suitable for CREATE or any STRING consumer |
-| `breakdown` | Human-readable seed, revision, and ordered selection trace |
-| `manifest` | JSON string with a provisional schema version 2 |
-
-The manifest includes the input template, exact output, collection name,
-library revision, engine version, limits, evaluations and ordered selection
-records, including the manual selection mapping. The seed, random ticket and
-integer weights are decimal strings to preserve arbitrary precision across
-Python and JavaScript. A manual selection has a JSON null ticket. Selection
-indices are zero-based; manual options and address segments are one-based,
-matching the human breakdown. Locations and file paths have the same semantics as the core trace.
-The manifest does not include the absolute library root, original file bytes,
-or all available options. It is not a substitute for archiving the library.
-This schema is provisional during development; consumers should inspect
-`schema_version` rather than assume a permanent contract.
-
-To avoid a very large UI payload, the panel previews at most 20,000 Python
-characters of each text field plus a truncation notice. The graph outputs
-remain complete. No manifest is sent to the preview. Prompt text is assigned
-to read-only text area values, never interpreted as HTML. The panel has no
-HTTP endpoint, browser-side RNG, or library mutation capability.
-
-### Quick start (no image model required)
-
-1. Restart ComfyUI and refresh the browser after installing Phase I-D.
-2. Add ASSEMBLER (Wulfgaard) from Wulfgaard Works / Composition.
-3. Leave `library` blank. Enter `A {3::red|1::blue} dragon guarding a {castle|cave}.`
-4. Set `composition_seed` to 42 and native control-after-generate to fixed.
-5. Queue the graph. The prompt and breakdown appear inside the node. It is
-   an OUTPUT_NODE, so no sampler or image output is required.
-6. Queue again, change the seed, then restore it. Confirm repeatability.
-7. Create the DEMO collection under the path above. Put `black`, `silver`,
-   and `auburn` on separate lines of `appearance/hair.txt`. Put `a black
-   jacket` and `a {navy|white} suit` on separate lines of `wardrobe.txt`.
-8. Set library to `DEMO` and template to
-   `A woman with __appearance/hair__ hair, wearing __wardrobe__.` Queue it.
-9. Replace the hair file with one line, `violet`, while ComfyUI is open.
-   Queue again with the same seed. The prompt and revision must change.
-10. Try a nonexistent wildcard or collection. Confirm a meaningful error
-    rather than a partially resolved prompt. Restore valid inputs and queue.
-11. Connect `prompt` to CREATE's Prompt Assembly Engine as an additional
-    text source. Do not replace its existing assembly or Creative Assistant.
-    DIRECT mode is best for testing exact prompt continuity.
-
-### Local acceptance
-
-```powershell
-python -m unittest discover -s tests -p "test_assembler_node.py" -v
-python -m unittest discover -s tests
-python -m unittest test_banner
-node tests/test_assembler_preview.cjs
-node tests/test_readout.cjs
-```
-
-Phase I-D adds 24 Python adapter tests and 10 JavaScript preview test cases.
-The 138-test combined ASSEMBLER Python suite and the preview tests passed
-in an isolated Python 3.13.5 / Node.js 22.16.0 Linux environment. The adapter
-tests use a folder_paths test double and real temporary library files;
-registration tests use stand-ins for the existing Resolution Instruments.
-Frontend tests use DOM and ComfyUI node test doubles. These are not full
-ComfyUI, browser, Windows, or CREATE integration tests. In particular,
-validate dynamic prompt suppression, native seed controls, library edits,
-standalone queueing, graph save/reload, and subgraph execution on the local
-ComfyUI installation. Windows symbolic-link tests may legitimately skip if
-permissions do not allow link creation.
-
-## Phase I-E1 — Explicit manual selection
-
-Phase I required both manual and randomized selection. The basic interface
-now supports explicit per-occurrence choices without modifying the template
-or wildcard files. No new template grammar, dependency, or JavaScript
-engine is introduced. The optional `manual_selections` STRING accepts JSON;
-blank or `{}` retains the original random-only behavior.
-
-### Quick start
-
-Template:
-
-```text
-A {red|blue|silver} dragon guarding a {castle|cave}.
-```
-
-Manual selections:
-
-```json
-{"1": 2}
-```
-
-Every successful composition has a blue dragon. The second decision is
-randomized using the composition seed. Enter `{"1": 2, "2": 1}` to select a
-blue dragon and a castle. Blank the field to restore full randomization.
-The read-only breakdown displays each decision's address, mode, selected
-option, option count, base weight, and source location. Use the option
-numbers in that display, not the physical TXT line numbers. No frontend
-change is required: the existing preview already renders the breakdown.
-
-### Decision addresses
-
-Addresses are one-based decision paths. Within each sequence, count choices
-and wildcard references from left to right; literal text does not count.
-The selected branch is represented by `/aN`, and a selected wildcard entry
-by `/wN`, followed by the next decision index in that selected sequence.
-
-| Address | Meaning |
-| --- | --- |
-| `1` | First root decision |
-| `2` | Second root decision |
-| `1/a2/1` | First decision inside root decision 1's second inline alternative |
-| `2/w3/1` | First decision inside root decision 2's third retained TXT entry |
-
-For `{red|{blue|green}} {sun|rain}`, the mapping
-`{"1":2,"1/a2/1":2}` forces green while weather remains random.
-Repeated references are independently addressable. If `color.txt` has
-`red`, `blue`, `{gold|silver}` as its three retained lines, the template
-`__color__/__color__` with `{"1":3,"1/w3/1":2,"2":1}` yields `silver/red`.
-
-Addresses are **positional, not durable record identifiers**. Editing
-ordinary literal text does not change addresses, but adding, removing or
-reordering choices or library entries can change their meaning. Clear or
-review overrides after structural edits, and save the template and exact
-library revision alongside the mapping. This is not automatic stale-index
-protection. Persistent named IDs and relational bindings belong to Phase II.
-
-### RNG and probability contract
-
-At a manual decision, the engine performs the normal random draw, then
-forces the requested option instead of the randomly selected one. This
-preserves the downstream RNG state when pinning the option already selected
-at the same seed, provided the traversal is unchanged. Choosing a different
-branch can change the subsequent draw sequence. Manual selection can select a
-zero-weight alternative explicitly; it remains unavailable to random draws.
-The trace stores `mode: manual` and `ticket: null` because the random ticket
-did not determine the chosen outcome. Its weights describe the *base random*
-distribution, not the forced outcome's probability (which is one conditional
-on reaching it). Random-only selection math and all original golden outputs
-remain unchanged. Engine version increases to `2` for the new resolution
-contract; the graph manifest becomes schema `2` because tickets may be null
-and records now carry `address` and `mode`. The preview payload schema stays
-at `1`; it still carries text, not manifest records.
-
-### Strict validation
-
-An override must target a reached decision and an existing one-based option.
-If a nested override is provided, explicitly pin the ancestor selections if
-you want it to remain valid when changing the seed. An unused address fails
-with `UNREACHED_OVERRIDE` rather than silently being ignored. An excessive
-option fails with `OVERRIDE_OUT_OF_RANGE`, including its source location.
-Malformed JSON, duplicate keys, invalid addresses, boolean/fractional indices,
-and non-object JSON are rejected with an `OverrideError`. The adapter accepts
-at most 1,000,000 JSON characters, 10,000 overrides, 4,096 characters per
-address and positive integer indices up to 999,999,999. Ordinary resolution
-limits, cycle detection and library authorization still apply. No source
-files are modified. The manifest includes the explicit override mapping.
-
-Standalone API:
-
-```python
-from assembler import resolve
-r = resolve("{red|blue} {sun|rain}", seed=42,
-            manual_selections={"1": 2})
-print(r.text)
-print(r.selections[0].mode, r.selections[0].address)
-```
-
-### Acceptance gate before publication
-
-```powershell
-python -m unittest discover -s tests -p "test_assembler_overrides.py" -v
-python -m unittest discover -s tests
-python -m unittest test_banner
-node tests/test_assembler_preview.cjs
-node tests/test_readout.cjs
-```
-
-The 165 focused ASSEMBLER Python tests (27 new tests) and 10 existing
-JavaScript preview tests passed in isolated Python 3.13.5 / Node 22.16.0.
-The complete Resolution Instruments and branding integration suite was not
-available in that environment. Package registration, frontend JS, and
-package release metadata are unchanged from the corrected Phase I-D.
-
-For live ComfyUI acceptance, restart and refresh, queue the inline example
-with blank manual selections, then set `{"1":2}` and vary the seed. Test a
-nested override, an invalid address, a named TXT collection after an in-place
-edit, saving/reopening workflows (including an old Phase I-D workflow), and
-the STRING connection to CREATE in DIRECT mode. Ensure native dynamic prompt
-processing does not consume ASSEMBLER's template or override JSON. These
-checks require the actual host and have not been executed here.
-
-## Next milestone
-
-Phase I-E2: live acceptance and any corrections, example workflows, update
-the multi-instrument README and compatibility/release documentation, and
-finalize package version and registry metadata. Phase II adds structured
-relational libraries, persistent selections and named independent random
-streams. Phase III is the larger application-style interface.
-
-Made by Wulfgaard Works.  
-*Modern technology. Old-fashioned craftsmanship.*
-
-## ASSEMBLER (Lite) — integrated prompt authoring
-
-Phase I-E3 adds a second interface without changing the full ASSEMBLER node
-or composition engine. Lite defaults to literal prompt passthrough and reveals
-composition controls only when Wildcard Mode is enabled. The full instrument
-retains its three outputs and continuously visible diagnostic panel. See
-[ASSEMBLER (Lite)](ASSEMBLER-LITE.md) for the interface contract, limitations,
-and live acceptance gate.
+*Made by Wulfgaard Works.*

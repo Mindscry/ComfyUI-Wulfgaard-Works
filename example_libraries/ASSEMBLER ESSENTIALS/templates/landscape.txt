@@ -1,0 +1,12 @@
+# Wulfgaard Works | ASSEMBLER ESSENTIALS
+# Complete landscape compositions
+A sweeping landscape of __environment/natural__ beneath __environment/weather__. __lighting/natural__, __composition/framing__, __aesthetic/medium__, palette of __aesthetic/palette__.
+Landscape featuring __environment/natural__ with {a distant bird silhouette|a lone traveler|a small stand of trees} for scale. __lighting/atmospheric__, __composition/perspective__, __aesthetic/medium__.
+An architectural landscape featuring __environment/architecture__ set amid __environment/natural__. __lighting/natural__, __composition/framing__, __aesthetic/direction__.
+A quiet cityscape of __environment/urban__, with __environment/weather__. __lighting/cinematic__, __composition/perspective__, palette of __aesthetic/palette__.
+A broad view across __environment/natural__. {3::__lighting/natural__|1::__lighting/atmospheric__}, __composition/framing__, __aesthetic/texture__, __aesthetic/medium__.
+A landscape centered on __environment/architecture__ with distant terrain visible. __environment/weather__, __lighting/natural__, __aesthetic/medium__, __composition/perspective__.
+A travel-poster view of __environment/urban__ featuring __environment/architecture__. __composition/framing__, palette of __aesthetic/palette__, __aesthetic/texture__.
+A tranquil view of __environment/natural__, emphasizing the textures of the foreground and distant horizon. __lighting/atmospheric__, __aesthetic/medium__, __aesthetic/direction__.
+A dramatic landscape of __environment/natural__ with __environment/weather__. {2::__lighting/natural__|1::__lighting/cinematic__}, __composition/perspective__, palette of __aesthetic/palette__.
+A panoramic study of __environment/natural__ and the surrounding atmosphere. __lighting/natural__, __aesthetic/medium__, __aesthetic/texture__, __aesthetic/direction__.

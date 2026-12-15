@@ -1,0 +1,71 @@
+{
+  "id": "b30c264c-fbb5-470d-90cc-67787b8e97a5",
+  "revision": 0,
+  "last_node_id": 2,
+  "last_link_id": 0,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "WulfgaardAssemblerLite",
+      "title": "ASSEMBLER Lite | Essentials",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        570,
+        470
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WulfgaardAssemblerLite"
+      },
+      "widgets_values": [
+        true,
+        "__templates/science-fiction__",
+        42,
+        "fixed",
+        "ASSEMBLER ESSENTIALS",
+        ""
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Note",
+      "pos": [
+        650,
+        40
+      ],
+      "size": [
+        470,
+        400
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "WULFGAARD WORKS | ASSEMBLER ESSENTIALS\n\nQueue this model-free example with Wildcard Mode enabled. The starter collection is provisioned at startup; see docs/ASSEMBLER-STORAGE.md if missing.\n\nClick Show last composition to inspect the prompt and selection trace.\n\nSeed 42: A futuristic research settlement inspired by a weathered stone archway. A distant alien horizon, a crisp beam fading into haze, a spacious composition with negative space, retro-futurist design.\n\nTry __templates/portrait__ or __templates/landscape__. Change seed for new combinations. Disable Wildcard Mode to author ordinary text. Connect prompt to any STRING input.\n\nChance, with craftsmanship."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    }
+  ],
+  "links": [],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

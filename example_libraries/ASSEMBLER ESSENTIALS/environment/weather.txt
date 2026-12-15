@@ -1,0 +1,32 @@
+# Wulfgaard Works | ASSEMBLER ESSENTIALS
+# environment/weather
+clear blue skies
+soft overcast skies
+thin high clouds
+gentle rain
+steady rain
+drifting snow
+fine mist
+low morning fog
+passing clouds
+distant storm clouds
+light drizzle
+scattered showers
+dry dusty air
+gentle snowfall
+rolling sea fog
+frosty morning air
+sunbreaks between clouds
+thick gray clouds
+warm humid haze
+wind-driven rain
+patchy ground mist
+slow-moving cloud banks
+soft spring rain
+clear cold air
+blowing snow
+coastal spray
+distant lightning over the horizon
+a crisp cloudless afternoon
+a thin veil of cirrus clouds
+mist rising after rainfall

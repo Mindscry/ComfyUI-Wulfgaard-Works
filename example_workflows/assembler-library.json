@@ -66,7 +66,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "WULFGAARD WORKS | ASSEMBLER\n\nFirst copy example_libraries/ASSEMBLER DEMO into the configured ComfyUI user directory, under __wulfgaard_works/assembler/libraries/.\n\nExpected at seed 42: A young woman with silver hair, wearing a white suit, under snow.\n\nHair and the suit are pinned, including the nested choice. Vary the seed to explore the remaining choices. See docs/ASSEMBLER-ACCEPTANCE.md for cache and error tests.\n\nChance, with craftsmanship."
+        "WULFGAARD WORKS | ASSEMBLER\n\nASSEMBLER DEMO is installed on first startup. If missing, see docs/ASSEMBLER-STORAGE.md to restore it without overwriting your libraries.\n\nExpected at seed 42: A young woman with silver hair, wearing a white suit, under snow.\n\nHair and the suit are pinned, including the nested choice. Vary the seed to explore remaining choices. The preview shows the last successful execution.\n\nChance, with craftsmanship."
       ],
       "color": "#432",
       "bgcolor": "#653"

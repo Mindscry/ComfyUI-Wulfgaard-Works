@@ -4,128 +4,47 @@
 
 ## Installation-local storage
 
-At custom-node package startup, Wulfgaard Works locates ComfyUI's configured
-user directory and prepares a shared, installation-local storage area. No
-workflow or model needs to execute to install a starter library.
+On startup, Wulfgaard Works locates ComfyUI's configured user directory and prepares shared installation-local storage. No workflow, model or network download is needed to install the starters.
 
 ```text
-ComfyUI/user/                         # or the configured --user-directory
+ComfyUI/user/                        # or configured --user-directory
   __wulfgaard_works/
     config.json
     initialization/
       assembler-demo.json
+      assembler-essentials.json
     assembler/
       libraries/
         ASSEMBLER DEMO/
-          appearance/hair/color.txt
-          environment/weather.txt
-          wardrobe/formal.txt
+        ASSEMBLER ESSENTIALS/
+        MY COLLECTION/
 ```
 
-The `__wulfgaard_works` location is a system-user directory on current
-ComfyUI versions. Older hosts with only `get_user_directory()` use the same
-folder convention, but may not offer the same HTTP protection. Collections
-are shared with other users who can execute graphs on the installation; this
-is not private per-user storage. Do not put sensitive information here.
+Current ComfyUI versions protect system-user directories from ordinary user-data HTTP endpoints. Older hosts use the same directory convention but may lack that protection. This is **shared operator-managed storage**, not private per-user storage. Anyone able to execute graphs on the installation may select collections here. Do not store sensitive information in these libraries.
 
-Software and canonical sample assets remain under the custom-node package.
-Your installed libraries remain under the configured user directory across
-ordinary package updates. The engine and its node adapters are still read-only
-at execution time, and Lite direct mode performs no library access. Startup
-provisioning is a separate operation, not a consequence of running a prompt.
+The software and canonical sample assets remain in the custom-node package; installed collections remain in the configured user directory across ordinary updates. Neither ASSEMBLER node writes library files during execution. Lite in direct mode does not access libraries at all.
 
-## First-start policy
+## Starter installation policy
 
-- A fresh installation creates the storage directories and a minimal
-  `config.json` with `schema_version: 1`.
-- Only explicitly allowlisted, bundled TXT sample files are installed, byte
-  for byte. No third-party wildcard archives, scripts, embeddings or downloads
-  are processed. ASSEMBLER DEMO is the only starter enabled in Phase I-F1.
-- An existing collection, even an empty one, is preserved in its entirety.
-  Missing files are not merged, repaired or replaced.
-- An initialization receipt for each starter records that the installation
-  was attempted or an existing collection was preserved. It is created
-  exclusively before copying any starter files. Subsequent startups leave
-  the receipt and collection untouched, even if the collection was edited
-  or removed. A future starter may use a new independent receipt.
-- Existing config files are not rewritten. Unsupported or invalid config or
-  receipt contents produce a startup warning rather than being replaced.
-- If initialization fails, node registration still succeeds. The startup log
-  identifies the storage problem. Inline composition remains available.
+A fresh installation creates a minimal `config.json` (`schema_version: 1`) and provisions the bundled DEMO and ESSENTIALS collections from explicit allowlists. Each starter has an independent initialization receipt. Existing collections, including empty ones, are preserved; missing files are never merged, repaired or replaced. Editing or deleting an installed collection is respected on later startups. Existing config and receipt files are not rewritten.
 
-The receipt is an attempt record, **not a guarantee of a completed copy**.
-If a disk error or interrupted startup occurs during copying, a partial
-collection or a receipt without a collection can remain. Automatic retries
-would risk restoring intentionally deleted content, so the initializer does
-not attempt repair. Restore the sample manually if desired, as described below.
+A receipt's state is `existing_collection` (an existing directory was preserved) or `installation_attempted` (the installer claimed its one-time attempt before copying). It is **not proof of a completed copy**. If startup is interrupted during copying, a partial or absent starter may remain; restore it manually if desired. A new starter can be installed without reinstalling an older deleted starter. Provisioning rejects links and reparse points below the configured user root and creates files exclusively, never overwriting them. These protections are for ordinary local use, not a sandbox against malicious concurrent filesystem changes by a local administrator.
 
-The trusted root is ComfyUI's configured user directory. Extension-managed
-paths reject symlinks and Windows reparse points; files are created with
-exclusive creation rather than overwriting or following existing entries.
-These protections are for ordinary local operator-managed use, not a sandbox
-against malicious concurrent filesystem changes by a local administrator.
+## Add or restore a collection
 
-## Using and restoring libraries
+1. Locate `__wulfgaard_works/assembler/libraries/` under your actual ComfyUI user directory.
+2. Create a named folder for your own collection; copy in UTF-8 TXT wildcard files. Nested folders are supported. Use the exact collection folder name in ASSEMBLER's `library` input.
+3. To restore a bundled starter, stop ComfyUI. If the installed collection exists, rename it to a unique backup name or move it outside the libraries directory. Copy the corresponding canonical folder from the software package's `example_libraries/` directory into `libraries/`. Leave the initialization receipt in place.
+4. Start ComfyUI and execute the desired example. Keep your backup until you have verified the restored content.
 
-Set the ASSEMBLER library field to `ASSEMBLER DEMO` to use the bundled sample.
-The example workflows are available under the extension's `example_workflows/`
-directory; they are not copied into personal workflow directories.
+The example workflows are distributed in `example_workflows/`, not copied into personal workflow folders. Open them in the ComfyUI template browser or load their JSON directly.
 
-To install your own collection, create a separate folder beneath
-`__wulfgaard_works/assembler/libraries/` and place your UTF-8 TXT files inside
-it. Nested folders are supported. Use the collection folder's exact name in
-ASSEMBLER. To restore the original demo, back up or rename your existing demo
-folder if present, then manually copy `example_libraries/ASSEMBLER DEMO` from
-the software package to the libraries directory. Leave the receipt in place.
+## Storage errors
 
-## Phase I-F1 live acceptance (development)
+An invalid configuration, unsupported schema, unsafe path, missing package asset or I/O failure can produce `Storage initialization incomplete` in the startup log. Instrument registration continues; inline composition and Lite direct mode remain available. A failure can stop provisioning of subsequent starters during that startup.
 
-Run the focused suite from the repository root:
+Read the reported path and problem before attempting repair. Preserve existing configuration and receipts; do not delete the entire Wulfgaard Works storage directory. Back up any affected files, correct the underlying issue and restart. For a malformed receipt or partial collection, use manual restoration rather than erasing receipts to trigger automatic copying. If you need assistance, include the exact warning, host version and package version in an issue (omit sensitive local information).
 
-```powershell
-python -m unittest discover -s tests -p "test_storage_bootstrap.py" -v
-python -m unittest discover -s tests
-python -m unittest test_banner
-node tests/test_assembler_preview.cjs
-node tests/test_assembler_lite.cjs
-node tests/test_readout.cjs
-```
+See [ASSEMBLER](ASSEMBLER.md) for grammar, library requirements and troubleshooting.
 
-The focused tests use temporary directories and simulated host APIs. The
-remaining live gate verifies actual ComfyUI startup and the distribution assets.
-Do not delete any user libraries to perform these checks.
-
-1. PASS - **Existing installation:** With ComfyUI stopped, note the installed demo
-   contents and any other collections. Start ComfyUI. The new `config.json`
-   and `initialization/assembler-demo.json` should exist. Existing demo and
-   other library files must be unchanged. If the demo was already installed,
-   the receipt state should be `existing_collection`.
-2. PASS - **Fresh installation:** Stop ComfyUI. Rename the entire existing
-   `__wulfgaard_works` folder to a unique backup name in the same user
-   directory. Do not overwrite any existing backup. Start ComfyUI and verify
-   a new system directory, config, receipt and the three demo TXT files.
-   The receipt state should be `installation_attempted`. Confirm five nodes
-   register and the library example produces the expected seed-42 output:
-   `A young woman with silver hair, wearing a white suit, under snow.`
-3. PASS - **Idempotence:** Record the new config and receipt modification times. Stop
-   and start ComfyUI; confirm their contents and times remain unchanged.
-4. PASS - **User modifications:** In this disposable test installation only, edit
-   the demo's `appearance/hair/color.txt` and restart. The edit must persist.
-5. PASS - **Deletion policy:** With ComfyUI stopped, move the test demo folder out of
-   the libraries directory (keep it as a backup). Restart. The demo must not
-   reappear; the receipt should remain. Inline composition must still work.
-6. PASS - **Failure isolation:** Optional on the disposable test root: stop ComfyUI,
-   rename `config.json` and replace it with a file containing invalid JSON.
-   Restart. Expect a Wulfgaard Works storage warning, no repair of the invalid
-   config, and all five nodes available. Do not perform this on production data.
-7. Pass - **Restore:** Stop ComfyUI. Rename the disposable system directory to a
-   unique test-backup name, then rename the original system-directory backup
-   to `__wulfgaard_works`. Start ComfyUI and confirm your actual libraries
-   remain usable. Retain the backups until satisfied.
-
-No registry publication or version increment is part of F1. ESSENTIALS will
-be authored separately from the historical compatibility corpus and receive
-its own starter ID and receipt before release.
-
-Made by Wulfgaard Works.  
-*Modern technology. Old-fashioned craftsmanship.*
+*Made by Wulfgaard Works.*

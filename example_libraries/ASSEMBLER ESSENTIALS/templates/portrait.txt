@@ -1,0 +1,12 @@
+# Wulfgaard Works | ASSEMBLER ESSENTIALS
+# Complete portrait compositions
+Editorial portrait of an adult with __appearance/hair/color__ hair styled in __appearance/hair/style__, __appearance/eyes__ eyes, and __appearance/expression__. Wearing __wardrobe/casual__, __composition/pose__ in __environment/interior__. __lighting/natural__, __composition/framing__, palette of __aesthetic/palette__.
+Portrait of __subjects/occupations__ at work in __environment/interior__. An adult with __appearance/details__ and __appearance/expression__, wearing __wardrobe/casual__. __lighting/studio__, __composition/perspective__, __aesthetic/medium__ with __aesthetic/texture__.
+Full-length portrait of an adult wearing __wardrobe/formal__, __composition/pose__ near __environment/architecture__. __lighting/cinematic__, palette of __aesthetic/palette__, __aesthetic/direction__.
+An adult traveler in __wardrobe/fantasy__, {standing with relaxed shoulders|walking at an unhurried pace|looking toward the distant horizon} in __environment/natural__. __appearance/expression__, __lighting/natural__, __composition/framing__, __aesthetic/medium__.
+An adult explorer wearing __wardrobe/futuristic__, __composition/pose__ in __environment/interior__. __appearance/hair/color__ hair, __appearance/eyes__ eyes, __lighting/cinematic__, __composition/perspective__.
+A close portrait of an adult with __appearance/details__, __appearance/expression__, and __appearance/hair/color__ hair. {3::__lighting/natural__|1::__lighting/studio__}. __aesthetic/medium__, palette of __aesthetic/palette__.
+An environmental portrait of __subjects/occupations__ in __environment/urban__. Wearing __wardrobe/casual__, __composition/pose__. __lighting/natural__, __composition/framing__.
+A formal studio portrait of an adult with __appearance/hair/style__ and __appearance/expression__. Wearing __wardrobe/formal__, __lighting/studio__, __aesthetic/medium__, __aesthetic/texture__.
+A contemplative portrait of an adult wearing __wardrobe/fantasy__ beside __environment/architecture__. __appearance/eyes__ eyes, __lighting/atmospheric__, palette of __aesthetic/palette__.
+An adult in __wardrobe/futuristic__ with __appearance/details__ and __appearance/expression__. __composition/pose__ in __environment/urban__, {2::__lighting/cinematic__|1::__lighting/atmospheric__}, __aesthetic/direction__.

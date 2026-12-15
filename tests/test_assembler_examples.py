@@ -1,7 +1,7 @@
 """Exercise the shipped example assets through the actual Python adapter.
 
 The saved workflow widget order is checked, not loaded by a real frontend.
-The live host checks in docs/ASSEMBLER-ACCEPTANCE.md remain mandatory.
+Real frontend import and layout require separate live host validation.
 """
 import importlib
 import json

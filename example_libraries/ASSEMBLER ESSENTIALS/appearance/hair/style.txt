@@ -1,0 +1,32 @@
+# Wulfgaard Works | ASSEMBLER ESSENTIALS
+# appearance/hair/style
+a cropped bob
+a blunt bob
+a softly layered bob
+a chin-length cut
+a shoulder-length cut
+a long layered cut
+a swept-back crop
+a textured pixie cut
+a neat side part
+a center part
+a loose low bun
+a braided crown
+a single long braid
+a pair of loose braids
+a high ponytail
+a low ponytail
+a half-up twist
+soft loose waves
+tight natural curls
+large springy curls
+long straight layers
+short tousled curls
+finger waves
+a smooth chignon
+a rope braid
+a loose fishtail braid
+a brushed-back style
+a tapered cut
+an asymmetrical fringe
+a relaxed updo
