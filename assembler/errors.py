@@ -39,3 +39,12 @@ class ResolutionError(ValueError):
         location = path if path is not None else "<template>"
         trail = f" (expansion: {' -> '.join(chain)})" if chain else ""
         super().__init__(f"{code} [{location}:{line}:{column}]: {message}{trail}")
+
+
+class OverrideError(ValueError):
+    """Invalid manual selection input before template resolution."""
+
+    def __init__(self, code: str, message: str):
+        self.code = code
+        self.message = message
+        super().__init__(f"{code}: {message}")

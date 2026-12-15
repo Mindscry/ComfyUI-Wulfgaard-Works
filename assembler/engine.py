@@ -7,6 +7,7 @@ library is an already loaded snapshot; no filesystem access occurs here.
 from __future__ import annotations
 
 from bisect import bisect_right
+from collections.abc import Mapping
 from dataclasses import dataclass
 from random import Random
 from typing import Literal as Kind
@@ -14,9 +15,10 @@ from typing import Literal as Kind
 from .errors import LibraryError, ParseError, ResolutionError
 from .library import LibrarySnapshot
 from .parser import Choice, Literal, Sequence, Span, WildcardReference, parse_template
-from .selection import _ticket, _weighted_pick
+from .selection import _integer_weights, _ticket, _weighted_pick
+from .overrides import normalize_overrides
 
-ENGINE_VERSION = "1"
+ENGINE_VERSION = "2"
 MAX_SEED = (1 << 64) - 1
 
 
@@ -58,8 +60,9 @@ class SourceLocation:
 class Selection:
     """One choice or wildcard decision in depth-first execution order.
 
-    Index and ticket are zero-based. The probability of the selected option
-    is exactly selected_weight / total_weight, conditional on reaching it.
+    Index and random ticket are zero-based. Address segments are one-based.
+    The weights describe the base random distribution. A manual selection
+    has no selection ticket and is forced regardless of that distribution.
     """
 
     kind: Kind["choice", "wildcard"]
@@ -67,12 +70,14 @@ class Selection:
     chain: tuple[str, ...]
     selected_index: int
     option_count: int
-    ticket: int
+    ticket: int | None
     selected_weight: int
     total_weight: int
     wildcard_name: str | None = None
     entry_path: str | None = None
     entry_line: int | None = None
+    address: str = ""
+    mode: Kind["random", "manual"] = "random"
 
 
 @dataclass(frozen=True)
@@ -84,6 +89,7 @@ class ResolutionResult:
     limits: ResolutionLimits
     selections: tuple[Selection, ...]
     evaluations: int
+    manual_selections: tuple[tuple[str, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -106,13 +112,16 @@ class _Source:
 
 
 def resolve(template: str, library: LibrarySnapshot | None = None, *,
-            seed: int, limits: ResolutionLimits = ResolutionLimits()) -> ResolutionResult:
+            seed: int, limits: ResolutionLimits = ResolutionLimits(),
+            manual_selections: Mapping[str, int] | None = None) -> ResolutionResult:
     """Compose a template against an immutable library, with a uint64 seed.
 
     Root syntax is validated eagerly. Only selected wildcard entries are
     parsed and only selected alternatives are evaluated. Unknown references,
     invalid selected entries, cycles and budget violations fail explicitly.
-    A failed call returns no partial prompt and does not alter external state.
+    Manual selections use one-based option indices and structural addresses.
+    All supplied addresses must be reached. A failed call returns no partial
+    prompt and does not alter external state.
     """
     if not isinstance(template, str):
         raise TypeError("template must be a string")
@@ -128,19 +137,29 @@ def resolve(template: str, library: LibrarySnapshot | None = None, *,
                 else "SOURCE_LIMIT")
         raise ResolutionError(code, "Root template exceeds the configured source budget",
                               path=None, line=1, column=1, offset=0)
+    overrides = normalize_overrides(manual_selections)
     root = _Source.root(template)
-    worker = _Resolver(library, seed, limits)
+    worker = _Resolver(library, seed, limits, overrides)
     tree = worker.parse(root)
-    worker.walk(tree, root, 0)
+    worker.walk(tree, root, 0, "")
+    if worker.remaining:
+        address = min(worker.remaining)
+        raise worker.error("UNREACHED_OVERRIDE",
+                           f"Manual address {address!r} was not reached; check the template, library and parent selections",
+                           root, Span(0, 0))
     return ResolutionResult("".join(worker.output), seed,
                             library.revision if library is not None else None,
-                            ENGINE_VERSION, limits, tuple(worker.trace), worker.evaluations)
+                            ENGINE_VERSION, limits, tuple(worker.trace), worker.evaluations,
+                            tuple(sorted(overrides.items())))
 
 
 class _Resolver:
-    def __init__(self, library: LibrarySnapshot | None, seed: int, limits: ResolutionLimits):
+    def __init__(self, library: LibrarySnapshot | None, seed: int, limits: ResolutionLimits,
+                 overrides: dict[str, int]):
         self.library = library
         self.rng = Random(seed)
+        self.overrides = overrides
+        self.remaining = set(overrides)
         self.limits = limits
         self.output: list[str] = []
         self.output_chars = 0
@@ -170,7 +189,8 @@ class _Resolver:
             raise self.error(exc.code, exc.message, source,
                              Span(exc.offset, exc.offset)) from exc
 
-    def walk(self, tree: Sequence, source: _Source, depth: int) -> None:
+    def walk(self, tree: Sequence, source: _Source, depth: int, parent: str) -> None:
+        decision = 0
         for node in tree.children:
             self.evaluations += 1
             if self.evaluations > self.limits.max_evaluations:
@@ -185,21 +205,45 @@ class _Resolver:
             if depth >= self.limits.max_depth:
                 raise self.error("DEPTH_LIMIT", "Combined choice and wildcard depth exceeds configured limit",
                                  source, node.span)
+            decision += 1
+            address = f"{parent}/{decision}" if parent else str(decision)
             if isinstance(node, Choice):
-                self.choice(node, source, depth)
+                self.choice(node, source, depth, address)
             elif isinstance(node, WildcardReference):
-                self.reference(node, source, depth)
+                self.reference(node, source, depth, address)
             else:
                 raise AssertionError(f"Unexpected AST node: {type(node)!r}")
 
-    def choice(self, node: Choice, source: _Source, depth: int) -> None:
-        index, ticket, weight, total = _weighted_pick(
-            self.rng, tuple(alt.weight for alt in node.alternatives))
-        self.trace.append(Selection("choice", source.location(node.span), tuple(self.active),
-                                    index, len(node.alternatives), ticket, weight, total))
-        self.walk(node.alternatives[index].body, source, depth + 1)
+    def manual_index(self, address: str, count: int, source: _Source, span: Span) -> int | None:
+        if address not in self.overrides:
+            return None
+        option = self.overrides[address]
+        if option > count:
+            raise self.error("OVERRIDE_OUT_OF_RANGE",
+                             f"Manual address {address!r} requests option {option}; only {count} available",
+                             source, span)
+        self.remaining.remove(address)
+        return option - 1
 
-    def reference(self, node: WildcardReference, source: _Source, depth: int) -> None:
+    def choice(self, node: Choice, source: _Source, depth: int, address: str) -> None:
+        manual = self.manual_index(address, len(node.alternatives), source, node.span)
+        weights = tuple(alt.weight for alt in node.alternatives)
+        # Advance the same RNG stream as an ordinary selection at this node.
+        # Pinning the already-selected option therefore preserves the other
+        # random choices, provided traversal remains the same.
+        index, ticket, weight, total = _weighted_pick(self.rng, weights)
+        mode = "random"
+        if manual is not None:
+            index = manual
+            weight = _integer_weights(weights)[index]
+            ticket = None
+            mode = "manual"
+        self.trace.append(Selection("choice", source.location(node.span), tuple(self.active),
+                                    index, len(node.alternatives), ticket, weight, total,
+                                    address=address, mode=mode))
+        self.walk(node.alternatives[index].body, source, depth + 1, f"{address}/a{index + 1}")
+
+    def reference(self, node: WildcardReference, source: _Source, depth: int, address: str) -> None:
         if self.library is None:
             raise self.error("MISSING_WILDCARD", f"No library supplied for {node.name!r}", source, node.span)
         try:
@@ -211,16 +255,19 @@ class _Resolver:
             chain = (*self.active, file.name)
             raise self.error("CIRCULAR_REFERENCE", "Wildcard already active in this expansion",
                              source, node.span, chain=chain)
-        index = _ticket(self.rng, len(file.entries))
+        manual = self.manual_index(address, len(file.entries), source, node.span)
+        ticket = _ticket(self.rng, len(file.entries))
+        index = ticket if manual is None else manual
         entry = file.entries[index]
         self.trace.append(Selection("wildcard", source.location(node.span), tuple(self.active),
-                                    index, len(file.entries), index, 1, len(file.entries),
-                                    file.name, file.relative_path, entry.line_number))
+                                    index, len(file.entries), ticket if manual is None else None, 1, len(file.entries),
+                                    file.name, file.relative_path, entry.line_number, address,
+                                    "random" if manual is None else "manual"))
         self.active.append(file.name)
         self.active_keys.add(key)
         try:
             entry_source = _Source(entry.text, file.relative_path, entry.line_number)
-            self.walk(self.parse(entry_source), entry_source, depth + 1)
+            self.walk(self.parse(entry_source), entry_source, depth + 1, f"{address}/w{index + 1}")
         finally:
             self.active.pop()
             self.active_keys.remove(key)

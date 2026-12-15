@@ -60,6 +60,36 @@ class NodeTests(unittest.TestCase):
         self.assertTrue(Node.OUTPUT_NODE)
         self.assertEqual(Node.FUNCTION, "compose")
 
+    def test_optional_manual_widget(self):
+        optional = Node.INPUT_TYPES()["optional"]["manual_selections"]
+        self.assertEqual(optional[0], "STRING")
+        self.assertEqual(optional[1]["default"], "")
+        self.assertFalse(optional[1]["dynamicPrompts"])
+
+    def test_manual_manifest_and_breakdown(self):
+        out = self.node.compose("{a|b} __color__", 42, "BLACK FOX", '{"1":2,"2":1}')
+        prompt, breakdown, manifest = out["result"]
+        data = json.loads(manifest)
+        self.assertEqual(prompt, "b black")
+        self.assertEqual(data["schema_version"], 2)
+        self.assertEqual(data["manual_selections"], {"1":2,"2":1})
+        self.assertEqual(data["selections"][0]["mode"], "manual")
+        self.assertEqual(data["selections"][0]["address"], "1")
+        self.assertIsNone(data["selections"][0]["ticket"])
+        self.assertIn("[1] MANUAL choice", breakdown)
+        self.assertIn("ticket (manual)", breakdown)
+        self.assertEqual(out["ui"]["wulfgaard_assembler"][0]["breakdown"], breakdown)
+
+    def test_blank_manual_field_preserves_old_call(self):
+        self.assertEqual(self.node.compose("{a|b}", 42, ""),
+                         self.node.compose("{a|b}", 42, "", ""))
+
+    def test_bad_override_propagates(self):
+        with self.assertRaisesRegex(core.OverrideError, "DUPLICATE_OVERRIDE"):
+            self.node.compose("{a|b}", 42, "", '{"1":1,"1":2}')
+        with self.assertRaisesRegex(core.ResolutionError, "UNREACHED_OVERRIDE"):
+            self.node.compose("{a|b}", 42, "", '{"2":1}')
+
     def test_inline_needs_no_filesystem(self):
         with patch.object(self.host, "get_user_directory", side_effect=AssertionError("accessed disk")):
             out = self.compose("A {red|blue} dragon.", name="")
@@ -89,7 +119,7 @@ class NodeTests(unittest.TestCase):
         text = "{123456789012345678901234567890::a|1::b} __color__"
         out = self.compose(text)
         manifest = json.loads(out["result"][2])
-        self.assertEqual(manifest["schema_version"], 1)
+        self.assertEqual(manifest["schema_version"], 2)
         self.assertEqual(manifest["engine_version"], core.ENGINE_VERSION)
         self.assertEqual(manifest["template"], text)
         self.assertEqual(manifest["text"], out["result"][0])

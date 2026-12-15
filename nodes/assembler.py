@@ -10,13 +10,13 @@ import json
 from pathlib import Path
 import stat
 
-from ..assembler import LibraryError, load_library, resolve
+from ..assembler import LibraryError, load_library, resolve, parse_manual_selections
 
 # Browser number widgets cannot represent all uint64 values exactly. Keep
 # the core's uint64 contract, but use the exact JavaScript integer range here.
 MAX_WIDGET_SEED = (1 << 53) - 1
 LIBRARY_COMPONENTS = ("__wulfgaard_works", "assembler", "libraries")
-MANIFEST_SCHEMA_VERSION = 1
+MANIFEST_SCHEMA_VERSION = 2
 PREVIEW_CHAR_LIMIT = 20_000
 
 
@@ -71,7 +71,7 @@ def _manifest(template, name, result):
     for selection in result.selections:
         record = asdict(selection)
         for key in ("ticket", "selected_weight", "total_weight"):
-            record[key] = str(record[key])
+            record[key] = str(record[key]) if record[key] is not None else None
         selections.append(record)
     return json.dumps({
         "schema_version": MANIFEST_SCHEMA_VERSION,
@@ -84,6 +84,7 @@ def _manifest(template, name, result):
         "limits": asdict(result.limits),
         "evaluations": result.evaluations,
         "selections": selections,
+        "manual_selections": dict(result.manual_selections),
     }, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
@@ -93,15 +94,16 @@ def _breakdown(name, result):
         f"Composition seed: {result.composition_seed}",
         f"Library: {name or '(inline only)'}",
         f"Library revision: {result.library_revision or '(none)'}",
-        f"Selections: {len(result.selections)} | Evaluated nodes: {result.evaluations}",
+        f"Selections: {len(result.selections)} | Manual: {len(result.manual_selections)} | Evaluated nodes: {result.evaluations}",
+        'To select manually, enter JSON such as {"1": 2} using the addresses below.',
     ]
     for number, selected in enumerate(result.selections, 1):
         loc = selected.location
         location = f"{loc.path or '<template>'}:{loc.line}:{loc.column}"
-        detail = (f"{number}. {selected.kind} [{location}] | "
+        detail = (f"{number}. [{selected.address}] {selected.mode.upper()} {selected.kind} [{location}] | "
                   f"option {selected.selected_index + 1}/{selected.option_count} | "
-                  f"weight {selected.selected_weight}/{selected.total_weight} | "
-                  f"ticket {selected.ticket}")
+                  f"base weight {selected.selected_weight}/{selected.total_weight} | "
+                  f"ticket {selected.ticket if selected.ticket is not None else '(manual)'}")
         if selected.kind == "wildcard":
             detail += f" | {selected.wildcard_name} -> {selected.entry_path}:{selected.entry_line}"
         lines.append(detail)
@@ -127,6 +129,9 @@ class WulfgaardAssembler:
                                          "tooltip": "Independent composition seed. Set control after generate to fixed for repeatability."}),
             "library": ("STRING", {"default": "", "multiline": False, "dynamicPrompts": False,
                                     "tooltip": "Exact collection folder name. Blank means inline-only; no absolute or relative paths."}),
+        }, "optional": {
+            "manual_selections": ("STRING", {"default": "", "multiline": True, "dynamicPrompts": False,
+                "tooltip": 'Optional JSON object: {"1": 2} selects option 2 at address 1. See the breakdown. Blank means random.'}),
         }}
 
     RETURN_TYPES = ("STRING", "STRING", "STRING")
@@ -143,14 +148,15 @@ class WulfgaardAssembler:
         # queue so in-place edits cannot be hidden by a stale graph cache.
         # Avoid a fingerprint/load race and a second disk scan per execution.
         # Inline-only templates can use the normal graph input cache.
-        return "assembler-inline-v1" if library == "" else float("nan")
+        return "assembler-inline-v2" if library == "" else float("nan")
 
-    def compose(self, template, composition_seed, library):
+    def compose(self, template, composition_seed, library, manual_selections=""):
         if type(composition_seed) is not int or not 0 <= composition_seed <= MAX_WIDGET_SEED:
             raise ValueError(f"Composition seed must be an integer from 0 to {MAX_WIDGET_SEED}")
+        overrides = parse_manual_selections(manual_selections)
         name = _library_name(library)
         snapshot = load_library(_collection_directory(name)) if name else None
-        result = resolve(template, snapshot, seed=composition_seed)
+        result = resolve(template, snapshot, seed=composition_seed, manual_selections=overrides)
         breakdown = _breakdown(name, result)
         manifest = _manifest(template, name, result)
         payload = {

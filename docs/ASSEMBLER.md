@@ -242,14 +242,15 @@ print(result.text)
 print(json.dumps(asdict(result), indent=2, ensure_ascii=False))
 ```
 
-`resolve(template, library=None, *, seed, limits=ResolutionLimits())` returns
+`resolve(template, library=None, *, seed, limits=ResolutionLimits(),
+manual_selections=None)` returns
 an immutable `ResolutionResult`. The library argument must be a loaded
 `LibrarySnapshot` or `None`; inline-only templates work without a library.
 The required seed is an unsigned 64-bit Python integer (0 through 2**64 - 1).
 No filesystem access, global RNG changes, model inference, or ComfyUI imports
 occur during resolution. Exceptions never return a partial composition.
 
-### Selection mathematics (engine version 1)
+### Selection mathematics (random algorithm introduced in engine version 1)
 
 For alternatives with nonnegative weights `w_i`, conditional on reaching that
 choice, the probability of choosing alternative `i` is `w_i / sum(w)`.
@@ -271,7 +272,8 @@ Sample an integer ticket uniformly from `[0, sum(integer_weights))`. Draw
 reject candidates outside the interval and draw again. Modulo reduction is
 not used, because it could bias the outcome. A total of one produces ticket
 zero without consuming random bits. Select the first cumulative weight strictly
-greater than the ticket. Zero-weight alternatives cannot be selected. Equivalent
+greater than the ticket. Zero-weight alternatives cannot be selected randomly. Manual overrides in
+Phase I-E1 may explicitly select them. Equivalent
 relative weights, such as `3:1` and `0.3:0.1`, use identical ticket ranges.
 Wildcard entries are sampled uniformly by their original retained line index;
 duplicates remain separate outcomes. No `weight::` convention is applied to an
@@ -292,7 +294,7 @@ may shift later draws; named independent streams and relational binding are
 reserved for later phases. Library revisions are recorded, not mixed into the
 RNG seed: unrelated library edits change the fingerprint but do not alter the
 selection stream. Reproducibility requires the same template, seed, library
-revision, engine version, settings and compatible Python RNG implementation.
+revision, engine version, settings, manual selections and compatible Python RNG implementation.
 Golden tests freeze the current ticket sequence. Python's `getrandbits` stream
 is not promised stable by this package across every future runtime; validate
 golden fixtures before accepting an interpreter upgrade. Engine version is
@@ -305,10 +307,11 @@ separate from the parent Wulfgaard Works release version.
 | `text` | Final composed prompt |
 | `composition_seed` | Seed used by the local RNG |
 | `library_revision` | Snapshot SHA-256, or `None` if no snapshot supplied |
-| `engine_version` | Resolution algorithm version (`"1"`) |
+| `engine_version` | Resolution algorithm version (`"2"` as of Phase I-E1) |
 | `limits` | Settings used for the resolution |
 | `selections` | Immutable ordered tuple of `Selection` records |
 | `evaluations` | Number of visited literal, choice and reference AST nodes |
+| `manual_selections` | Immutable tuple of (address, one-based option) pairs |
 
 Each selection records its kind, source location, active wildcard chain,
 zero-based selected index, option count, ticket, selected integer weight and
@@ -317,7 +320,9 @@ file name, relative path and original physical entry line. `location.path`
 is `None` for the root template; otherwise it names the source file relative
 to the library. Lines and columns are one-based. Spans are half-open character
 offsets into the root template or selected entry line, not absolute file byte
-offsets. The selected probability is recoverable as an exact rational number.
+offsets. Each selection also has its structural `address` and `mode`. The
+base random probability is recoverable as an exact rational number. Manual
+selections have `ticket=None` and are forced, not randomly sampled.
 The trace does not duplicate every fragment of source text and contains no
 absolute library root. `dataclasses.asdict()` yields JSON-compatible data;
 this is a debugging representation, not a frozen public manifest schema.
@@ -387,7 +392,7 @@ and counts all four registered nodes.
 ### Architecture: one engine, two consumers
 
 ```text
-ComfyUI graph inputs (template, composition_seed, library)
+ComfyUI graph inputs (template, composition_seed, library, manual_selections)
                     |
             nodes/assembler.py
                     |
@@ -407,7 +412,7 @@ lists for ComfyUI execution-message merging. JavaScript reads the payload
 from `onExecuted`. It never parses wildcard syntax, chooses a ticket, reads
 a library, or changes an output. The preview is not serialized in the
 workflow and displays the last successful execution, not live state. A new
-queue is needed after changing a template, seed or library. If a run fails,
+queue is needed after changing a template, seed, library or manual selection. If a run fails,
 ComfyUI reports the Python exception; a previous successful preview may
 remain visible, clearly labeled as historical. Batched execution displays
 the last result. Older frontends lacking DOM widgets retain the STRING
@@ -420,15 +425,16 @@ outputs but may not display the panel.
 | `template` | Multiline prompt with ASSEMBLER grammar; connect a STRING or type directly |
 | `composition_seed` | Independent nonnegative integer seed, with native control-after-generate |
 | `library` | Exact single collection folder name; blank means inline-only |
+| `manual_selections` | Optional JSON mapping of decision addresses to one-based options; blank means random |
 
 `dynamicPrompts: False` is deliberate: ComfyUI must not expand inline braces
 before the template reaches ASSEMBLER. Fixed composition seed plus random
 image seed yields multiple visual interpretations of the same prompt. The
 native randomize, increment and decrement options can change composition
-seeds separately. Use a literal fragment to manually choose that fragment
-while keeping other expressions randomized; there is no per-occurrence
-pin/override selector yet. This is a remaining manual-selection UX item,
-not an implemented structured binding feature.
+seeds separately. Use a literal fragment or the optional `manual_selections`
+field to force a selection while keeping other decisions randomized. The
+manual field was added in Phase I-E1; it does not implement named record
+bindings or independent random streams.
 
 The node's numeric seed range is 0 through 2^53 - 1, the largest exactly
 representable integer in a JavaScript Number. The standalone Python API
@@ -493,14 +499,15 @@ is always taken from the actual snapshot used to resolve the prompt.
 | --- | --- |
 | `prompt` | Complete resolved text, suitable for CREATE or any STRING consumer |
 | `breakdown` | Human-readable seed, revision, and ordered selection trace |
-| `manifest` | JSON string with a provisional schema version 1 |
+| `manifest` | JSON string with a provisional schema version 2 |
 
 The manifest includes the input template, exact output, collection name,
 library revision, engine version, limits, evaluations and ordered selection
-records. The seed, random ticket and integer weights are decimal strings to
-preserve arbitrary precision across Python and JavaScript. Indices in the
-manifest are zero-based, while the human breakdown displays one-based option
-numbers. Locations and file paths have the same semantics as the core trace.
+records, including the manual selection mapping. The seed, random ticket and
+integer weights are decimal strings to preserve arbitrary precision across
+Python and JavaScript. A manual selection has a JSON null ticket. Selection
+indices are zero-based; manual options and address segments are one-based,
+matching the human breakdown. Locations and file paths have the same semantics as the core trace.
 The manifest does not include the absolute library root, original file bytes,
 or all available options. It is not a substitute for archiving the library.
 This schema is provisional during development; consumers should inspect
@@ -556,11 +563,132 @@ standalone queueing, graph save/reload, and subgraph execution on the local
 ComfyUI installation. Windows symbolic-link tests may legitimately skip if
 permissions do not allow link creation.
 
+## Phase I-E1 — Explicit manual selection
+
+Phase I required both manual and randomized selection. The basic interface
+now supports explicit per-occurrence choices without modifying the template
+or wildcard files. No new template grammar, dependency, or JavaScript
+engine is introduced. The optional `manual_selections` STRING accepts JSON;
+blank or `{}` retains the original random-only behavior.
+
+### Quick start
+
+Template:
+
+```text
+A {red|blue|silver} dragon guarding a {castle|cave}.
+```
+
+Manual selections:
+
+```json
+{"1": 2}
+```
+
+Every successful composition has a blue dragon. The second decision is
+randomized using the composition seed. Enter `{"1": 2, "2": 1}` to select a
+blue dragon and a castle. Blank the field to restore full randomization.
+The read-only breakdown displays each decision's address, mode, selected
+option, option count, base weight, and source location. Use the option
+numbers in that display, not the physical TXT line numbers. No frontend
+change is required: the existing preview already renders the breakdown.
+
+### Decision addresses
+
+Addresses are one-based decision paths. Within each sequence, count choices
+and wildcard references from left to right; literal text does not count.
+The selected branch is represented by `/aN`, and a selected wildcard entry
+by `/wN`, followed by the next decision index in that selected sequence.
+
+| Address | Meaning |
+| --- | --- |
+| `1` | First root decision |
+| `2` | Second root decision |
+| `1/a2/1` | First decision inside root decision 1's second inline alternative |
+| `2/w3/1` | First decision inside root decision 2's third retained TXT entry |
+
+For `{red|{blue|green}} {sun|rain}`, the mapping
+`{"1":2,"1/a2/1":2}` forces green while weather remains random.
+Repeated references are independently addressable. If `color.txt` has
+`red`, `blue`, `{gold|silver}` as its three retained lines, the template
+`__color__/__color__` with `{"1":3,"1/w3/1":2,"2":1}` yields `silver/red`.
+
+Addresses are **positional, not durable record identifiers**. Editing
+ordinary literal text does not change addresses, but adding, removing or
+reordering choices or library entries can change their meaning. Clear or
+review overrides after structural edits, and save the template and exact
+library revision alongside the mapping. This is not automatic stale-index
+protection. Persistent named IDs and relational bindings belong to Phase II.
+
+### RNG and probability contract
+
+At a manual decision, the engine performs the normal random draw, then
+forces the requested option instead of the randomly selected one. This
+preserves the downstream RNG state when pinning the option already selected
+at the same seed, provided the traversal is unchanged. Choosing a different
+branch can change the subsequent draw sequence. Manual selection can select a
+zero-weight alternative explicitly; it remains unavailable to random draws.
+The trace stores `mode: manual` and `ticket: null` because the random ticket
+did not determine the chosen outcome. Its weights describe the *base random*
+distribution, not the forced outcome's probability (which is one conditional
+on reaching it). Random-only selection math and all original golden outputs
+remain unchanged. Engine version increases to `2` for the new resolution
+contract; the graph manifest becomes schema `2` because tickets may be null
+and records now carry `address` and `mode`. The preview payload schema stays
+at `1`; it still carries text, not manifest records.
+
+### Strict validation
+
+An override must target a reached decision and an existing one-based option.
+If a nested override is provided, explicitly pin the ancestor selections if
+you want it to remain valid when changing the seed. An unused address fails
+with `UNREACHED_OVERRIDE` rather than silently being ignored. An excessive
+option fails with `OVERRIDE_OUT_OF_RANGE`, including its source location.
+Malformed JSON, duplicate keys, invalid addresses, boolean/fractional indices,
+and non-object JSON are rejected with an `OverrideError`. The adapter accepts
+at most 1,000,000 JSON characters, 10,000 overrides, 4,096 characters per
+address and positive integer indices up to 999,999,999. Ordinary resolution
+limits, cycle detection and library authorization still apply. No source
+files are modified. The manifest includes the explicit override mapping.
+
+Standalone API:
+
+```python
+from assembler import resolve
+r = resolve("{red|blue} {sun|rain}", seed=42,
+            manual_selections={"1": 2})
+print(r.text)
+print(r.selections[0].mode, r.selections[0].address)
+```
+
+### Acceptance gate before publication
+
+```powershell
+python -m unittest discover -s tests -p "test_assembler_overrides.py" -v
+python -m unittest discover -s tests
+python -m unittest test_banner
+node tests/test_assembler_preview.cjs
+node tests/test_readout.cjs
+```
+
+The 165 focused ASSEMBLER Python tests (27 new tests) and 10 existing
+JavaScript preview tests passed in isolated Python 3.13.5 / Node 22.16.0.
+The complete Resolution Instruments and branding integration suite was not
+available in that environment. Package registration, frontend JS, and
+package release metadata are unchanged from the corrected Phase I-D.
+
+For live ComfyUI acceptance, restart and refresh, queue the inline example
+with blank manual selections, then set `{"1":2}` and vary the seed. Test a
+nested override, an invalid address, a named TXT collection after an in-place
+edit, saving/reopening workflows (including an old Phase I-D workflow), and
+the STRING connection to CREATE in DIRECT mode. Ensure native dynamic prompt
+processing does not consume ASSEMBLER's template or override JSON. These
+checks require the actual host and have not been executed here.
+
 ## Next milestone
 
-Phase I-E: complete live ComfyUI acceptance, decide the minimum direct
-manual-selection interface for release, address integration defects,
-prepare multi-instrument README and compatibility/release documentation,
+Phase I-E2: live acceptance and any corrections, example workflows, update
+the multi-instrument README and compatibility/release documentation, and
 finalize package version and registry metadata. Phase II adds structured
 relational libraries, persistent selections and named independent random
 streams. Phase III is the larger application-style interface.
