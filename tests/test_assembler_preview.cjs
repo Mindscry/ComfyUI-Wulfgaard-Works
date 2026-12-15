@@ -36,4 +36,5 @@ check('unknown schema is rejected', () => {node.onExecuted({wulfgaard_assembler:
 check('malformed payload rejected', () => {node.onExecuted({wulfgaard_assembler:[{...payload,selection_count:-1}]}); assert.match(status.textContent, /No compatible/);});
 check('missing payload rejected', () => {node.onExecuted({}); assert.match(status.textContent, /No compatible/);});
 check('separate nodes have independent preview state', () => {const other = makeNode(); extension.nodeCreated(other); node.onExecuted({wulfgaard_assembler:[payload]}); assert.match(other.widgets[0].panel.children[1].textContent, /Awaiting execution/);});
+check('preview uses host width and bounded text fields', () => {const w = node.widgets[0]; assert.equal(w.panel.style.width, '100%'); assert.equal(w.panel.style.minWidth, '0'); assert.equal(w.panel.style.maxWidth, '100%'); assert.equal(w.panel.style.overflowWrap, 'anywhere'); assert.equal(prompt.style.maxWidth, '100%'); assert.equal(breakdown.style.minWidth, '0'); assert.equal(w.options.getMinHeight(), 240);});
 console.log(`${count} ASSEMBLER preview tests passed.`);

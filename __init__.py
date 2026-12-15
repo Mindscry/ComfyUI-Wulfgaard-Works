@@ -6,18 +6,21 @@ from .nodes.resolution_controller import KREAResolutionController
 
 from .nodes.resolution_controller_simple import WulfgaardResolutionControllerSimple
 from .nodes.assembler import WulfgaardAssembler
+from .nodes.assembler_lite import WulfgaardAssemblerLite
 
 NODE_CLASS_MAPPINGS = {
     'KREAStudioUpscaleCalculator': KREAUpscaleCalculator,
     'KREAStudioResolutionController': KREAResolutionController,
     'WulfgaardResolutionControllerSimple': WulfgaardResolutionControllerSimple,
     'WulfgaardAssembler': WulfgaardAssembler,
+    'WulfgaardAssemblerLite': WulfgaardAssemblerLite,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     'KREAStudioUpscaleCalculator': 'Upscale Calculator (Wulfgaard)',
     'KREAStudioResolutionController': 'Resolution Controller (Wulfgaard)',
     'WulfgaardResolutionControllerSimple': 'Resolution Controller (Simple)',
     'WulfgaardAssembler': 'ASSEMBLER (Wulfgaard)',
+    'WulfgaardAssemblerLite': 'ASSEMBLER (Lite)',
 }
 # ComfyUI serves JavaScript files from this directory to the browser.
 WEB_DIRECTORY = './web'

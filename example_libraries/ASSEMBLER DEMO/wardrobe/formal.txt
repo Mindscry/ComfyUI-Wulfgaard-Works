@@ -1,0 +1,4 @@
+# Clothing; entries can themselves be templates.
+a black dress
+a {navy|white} suit
+a {red|blue} jacket

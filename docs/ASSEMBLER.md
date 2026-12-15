@@ -695,3 +695,12 @@ streams. Phase III is the larger application-style interface.
 
 Made by Wulfgaard Works.  
 *Modern technology. Old-fashioned craftsmanship.*
+
+## ASSEMBLER (Lite) — integrated prompt authoring
+
+Phase I-E3 adds a second interface without changing the full ASSEMBLER node
+or composition engine. Lite defaults to literal prompt passthrough and reveals
+composition controls only when Wildcard Mode is enabled. The full instrument
+retains its three outputs and continuously visible diagnostic panel. See
+[ASSEMBLER (Lite)](ASSEMBLER-LITE.md) for the interface contract, limitations,
+and live acceptance gate.

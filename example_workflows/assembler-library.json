@@ -1,0 +1,80 @@
+{
+  "id": "06d7d823-d329-4deb-88c3-eb5129701c92",
+  "revision": 0,
+  "last_node_id": 2,
+  "last_link_id": 0,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "WulfgaardAssembler",
+      "title": "ASSEMBLER | Library composition",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        570,
+        680
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "breakdown",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "manifest",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WulfgaardAssembler"
+      },
+      "widgets_values": [
+        "A {3::young|1::elderly} woman with __appearance/hair/color__ hair, wearing __wardrobe/formal__, under __environment/weather__.",
+        42,
+        "fixed",
+        "ASSEMBLER DEMO",
+        "{\"2\":2,\"3\":2,\"3/w2/1\":2}"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Note",
+      "pos": [
+        650,
+        40
+      ],
+      "size": [
+        390,
+        330
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "WULFGAARD WORKS | ASSEMBLER\n\nFirst copy example_libraries/ASSEMBLER DEMO into the configured ComfyUI user directory, under __wulfgaard_works/assembler/libraries/.\n\nExpected at seed 42: A young woman with silver hair, wearing a white suit, under snow.\n\nHair and the suit are pinned, including the nested choice. Vary the seed to explore the remaining choices. See docs/ASSEMBLER-ACCEPTANCE.md for cache and error tests.\n\nChance, with craftsmanship."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    }
+  ],
+  "links": [],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

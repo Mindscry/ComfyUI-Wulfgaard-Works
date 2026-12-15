@@ -1,0 +1,80 @@
+{
+  "id": "434304d1-51b0-4d22-9d33-bee6cd6ee181",
+  "revision": 0,
+  "last_node_id": 2,
+  "last_link_id": 0,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "WulfgaardAssembler",
+      "title": "ASSEMBLER | Inline composition",
+      "pos": [
+        40,
+        40
+      ],
+      "size": [
+        570,
+        680
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "breakdown",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "manifest",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "WulfgaardAssembler"
+      },
+      "widgets_values": [
+        "A {red|blue|silver} dragon guarding a {castle|cave}.",
+        42,
+        "fixed",
+        "",
+        "{\"1\":2}"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Note",
+      "pos": [
+        650,
+        40
+      ],
+      "size": [
+        390,
+        330
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "WULFGAARD WORKS | ASSEMBLER\n\nExpected at seed 42: A blue dragon guarding a castle.\n\nClear manual_selections to randomize both decisions. Set seed to 0 and keep the override to get a blue dragon guarding a cave. Keep the seed control fixed. Queue without a model. The preview is the last successful result.\n\nChance, with craftsmanship."
+      ],
+      "color": "#432",
+      "bgcolor": "#653"
+    }
+  ],
+  "links": [],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

@@ -1,0 +1,3 @@
+rain
+snow
+clear skies

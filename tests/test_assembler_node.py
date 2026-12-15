@@ -253,12 +253,13 @@ class NodeTests(unittest.TestCase):
         fake_modules[registration_name] = pkg
         with patch.dict(sys.modules, fake_modules):
             spec.loader.exec_module(pkg)
-            self.assertEqual(set(pkg.NODE_CLASS_MAPPINGS), {"KREAStudioUpscaleCalculator", "KREAStudioResolutionController", "WulfgaardResolutionControllerSimple", "WulfgaardAssembler"})
+            self.assertEqual(set(pkg.NODE_CLASS_MAPPINGS), {"KREAStudioUpscaleCalculator", "KREAStudioResolutionController", "WulfgaardResolutionControllerSimple", "WulfgaardAssembler", "WulfgaardAssemblerLite"})
             self.assertEqual(set(pkg.NODE_DISPLAY_NAME_MAPPINGS), set(pkg.NODE_CLASS_MAPPINGS))
             self.assertEqual(pkg.NODE_CLASS_MAPPINGS["WulfgaardAssembler"].RETURN_NAMES, Node.RETURN_NAMES)
             self.assertEqual(pkg.__version__, "0.9.2")
             self.assertEqual(pkg.WEB_DIRECTORY, "./web")
-            self.assertEqual(calls[0]["node_count"], 4)
+            self.assertEqual(calls[0]["node_count"], 5)
+            self.assertEqual(pkg.NODE_CLASS_MAPPINGS["WulfgaardAssemblerLite"].RETURN_NAMES, ("prompt",))
 
 
 if __name__ == "__main__":

@@ -43,7 +43,7 @@ class BrandingIntegrationTests(unittest.TestCase):
     def assert_contract(self, module):
         self.assertEqual(set(module.NODE_CLASS_MAPPINGS), {
             'KREAStudioUpscaleCalculator', 'KREAStudioResolutionController', 'WulfgaardResolutionControllerSimple',
-            'WulfgaardAssembler',
+            'WulfgaardAssembler', 'WulfgaardAssemblerLite',
         })
         self.assertEqual(set(module.NODE_DISPLAY_NAME_MAPPINGS),
                          set(module.NODE_CLASS_MAPPINGS))

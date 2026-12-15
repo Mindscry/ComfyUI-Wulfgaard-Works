@@ -29,7 +29,7 @@ app.registerExtension({
         Object.assign(panel.style, {
             display: "flex", flexDirection: "column", gap: "6px",
             padding: "8px", boxSizing: "border-box", overflow: "auto",
-            height: "100%", color: "var(--input-text, #e8e2d5)",
+            width: "100%", minWidth: "0", maxWidth: "100%", height: "100%", minHeight: "0", overflowWrap: "anywhere", color: "var(--input-text, #e8e2d5)",
             background: "var(--comfy-menu-bg, #27292b)",
             border: "1px solid #b49a6c55", borderRadius: "5px",
         });
@@ -42,14 +42,14 @@ app.registerExtension({
             field.readOnly = true;
             field.setAttribute("aria-label", label);
             field.placeholder = label;
-            Object.assign(field.style, { width: "100%", minHeight: "68px", flex: "1 1 0",
+            Object.assign(field.style, { width: "100%", minWidth: "0", maxWidth: "100%", minHeight: "68px", flex: "1 1 0",
                 boxSizing: "border-box", resize: "none", color: "inherit",
                 background: "var(--comfy-input-bg, #1c1e20)", border: "1px solid #7775" });
         }
         panel.append(title, status, createText("div", "Resolved prompt"), prompt,
             createText("div", "Selection breakdown"), breakdown);
         const widget = node.addDOMWidget("assembler_preview", "wulfgaard_assembler_preview", panel,
-            { serialize: false, hideOnZoom: true, getMinHeight: () => 200 });
+            { serialize: false, hideOnZoom: true, getMinHeight: () => 240, getHeight: () => "100%" });
         widget.serialize = false;
         if (typeof node.setSize === "function" && typeof node.computeSize === "function") {
             const minimum = node.computeSize();
