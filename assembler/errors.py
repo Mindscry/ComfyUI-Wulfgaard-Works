@@ -22,3 +22,20 @@ class LibraryError(ValueError):
         self.path = path
         location = f" [{path}]" if path is not None else ""
         super().__init__(f"{code}{location}: {message}")
+
+
+class ResolutionError(ValueError):
+    """Resolution failed at a template or library location; no partial result."""
+
+    def __init__(self, code: str, message: str, *, path: str | None,
+                 line: int, column: int, offset: int, chain: tuple[str, ...] = ()):
+        self.code = code
+        self.message = message
+        self.path = path
+        self.line = line
+        self.column = column
+        self.offset = offset
+        self.chain = chain
+        location = path if path is not None else "<template>"
+        trail = f" (expansion: {' -> '.join(chain)})" if chain else ""
+        super().__init__(f"{code} [{location}:{line}:{column}]: {message}{trail}")

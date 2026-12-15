@@ -226,11 +226,162 @@ Symlink and FIFO tests skip where the host does not permit those features.
 The existing repository-wide suites and Windows-specific behavior must be
 verified locally.
 
+## Phase I-C — Deterministic resolution
+
+### Public API
+
+```python
+from assembler import load_library, resolve, ResolutionError
+from dataclasses import asdict
+import json
+
+library = load_library(r"D:\Creative Libraries\wildcards")
+result = resolve("A {3::young|1::elderly} woman with __hair/color__ hair.",
+                 library, seed=42)
+print(result.text)
+print(json.dumps(asdict(result), indent=2, ensure_ascii=False))
+```
+
+`resolve(template, library=None, *, seed, limits=ResolutionLimits())` returns
+an immutable `ResolutionResult`. The library argument must be a loaded
+`LibrarySnapshot` or `None`; inline-only templates work without a library.
+The required seed is an unsigned 64-bit Python integer (0 through 2**64 - 1).
+No filesystem access, global RNG changes, model inference, or ComfyUI imports
+occur during resolution. Exceptions never return a partial composition.
+
+### Selection mathematics (engine version 1)
+
+For alternatives with nonnegative weights `w_i`, conditional on reaching that
+choice, the probability of choosing alternative `i` is `w_i / sum(w)`.
+The parser supplies exact `Decimal` weights. The selection module converts them
+to integer ratios using `Decimal.as_integer_ratio()`, a least common denominator
+and a common greatest divisor. This avoids floating-point rounding and ambient
+Decimal precision effects. For example:
+
+```text
+{0.25::red|1.50::blue|0::green|0.50::silver}
+weights:    0.25   1.50   0   0.50
+integers:      1      6   0      2
+intervals:  [0,1) [1,7) empty [7,9)
+probability: 1/9    6/9   0    2/9
+```
+
+Sample an integer ticket uniformly from `[0, sum(integer_weights))`. Draw
+`(total - 1).bit_length()` random bits from a local `random.Random(seed)`;
+reject candidates outside the interval and draw again. Modulo reduction is
+not used, because it could bias the outcome. A total of one produces ticket
+zero without consuming random bits. Select the first cumulative weight strictly
+greater than the ticket. Zero-weight alternatives cannot be selected. Equivalent
+relative weights, such as `3:1` and `0.3:0.1`, use identical ticket ranges.
+Wildcard entries are sampled uniformly by their original retained line index;
+duplicates remain separate outcomes. No `weight::` convention is applied to an
+entire TXT line; use weighted inline choices or repeated entries instead.
+
+The RNG is local to the call, seeded once. Walk the AST from left to right,
+depth first. Record a selection before expanding its chosen branch or entry.
+Only the chosen branch is evaluated; deterministic single-outcome decisions
+are traced but consume no random bits. Root syntax is validated in full,
+including unselected branches. Only selected library entries are parsed;
+unused invalid entries or missing references in unselected branches are not
+reported until reached. All selected entry text is itself parsed, so nested
+choices and nested wildcard references work. Literal whitespace is preserved.
+
+Repeated wildcard references are separate draws, not persistent bindings.
+Sibling choices are not separately seeded. Editing earlier stochastic choices
+may shift later draws; named independent streams and relational binding are
+reserved for later phases. Library revisions are recorded, not mixed into the
+RNG seed: unrelated library edits change the fingerprint but do not alter the
+selection stream. Reproducibility requires the same template, seed, library
+revision, engine version, settings and compatible Python RNG implementation.
+Golden tests freeze the current ticket sequence. Python's `getrandbits` stream
+is not promised stable by this package across every future runtime; validate
+golden fixtures before accepting an interpreter upgrade. Engine version is
+separate from the parent Wulfgaard Works release version.
+
+### Trace and result
+
+| Field | Meaning |
+| --- | --- |
+| `text` | Final composed prompt |
+| `composition_seed` | Seed used by the local RNG |
+| `library_revision` | Snapshot SHA-256, or `None` if no snapshot supplied |
+| `engine_version` | Resolution algorithm version (`"1"`) |
+| `limits` | Settings used for the resolution |
+| `selections` | Immutable ordered tuple of `Selection` records |
+| `evaluations` | Number of visited literal, choice and reference AST nodes |
+
+Each selection records its kind, source location, active wildcard chain,
+zero-based selected index, option count, ticket, selected integer weight and
+integer total weight. A wildcard selection additionally records the canonical
+file name, relative path and original physical entry line. `location.path`
+is `None` for the root template; otherwise it names the source file relative
+to the library. Lines and columns are one-based. Spans are half-open character
+offsets into the root template or selected entry line, not absolute file byte
+offsets. The selected probability is recoverable as an exact rational number.
+The trace does not duplicate every fragment of source text and contains no
+absolute library root. `dataclasses.asdict()` yields JSON-compatible data;
+this is a debugging representation, not a frozen public manifest schema.
+When preserving a composition for future reproduction, save the original
+input template and the relevant library contents alongside the result.
+
+### Failure handling and bounds
+
+The resolver keeps a case-folded set of currently active wildcard files and
+an ordered stack of their original names. A reference back to any active file
+is an immediate `CIRCULAR_REFERENCE`, including self-references or indirect
+cycles. The stack unwinds after each entry, allowing independent sibling
+references to reuse the same wildcard. A potentially terminating recursive
+library is still rejected when a cycle is actually reached; recursive loops
+are not an intentional language feature.
+
+`ResolutionError` provides `code`, `message`, `path`, `line`, `column`, `offset`
+and `chain`. Selected-entry parse failures retain the original parser error
+code and translate its location to the physical TXT line. Missing references
+and resource limits are explicit errors rather than silent substitutions.
+For example, a cycle could report:
+
+```text
+CIRCULAR_REFERENCE [b.txt:1:1]: Wildcard already active in this expansion (expansion: a -> b -> a)
+```
+
+Defaults, configurable via `ResolutionLimits`:
+
+| Limit | Default |
+| --- | ---: |
+| Combined nested choice/wildcard depth | 64 (maximum configurable 128) |
+| Evaluated AST nodes | 10,000 |
+| Output characters | 1,000,000 |
+| Characters per root template or selected entry | 1,000,000 |
+| Cumulative source characters parsed, including repeated entries | 8,000,000 |
+
+Root length violations point to the beginning of the template; selected-entry
+syntax and expansion errors identify the relevant source. The source budget
+counts parsed characters, even if no output is produced, and complements the
+node and output limits. These are local resource bounds, not a process-level
+memory or time sandbox. There is no automatic parsed-entry cache yet.
+
+### Local acceptance
+
+```powershell
+python -m unittest discover -s tests -p "test_assembler_engine.py" -v
+python -m unittest discover -s tests
+node tests/test_readout.cjs
+```
+
+The new 48 tests cover exact rational weights, rejection sampling, interval
+boundaries, zero weights, golden seeds, RNG isolation, hash-seed independence,
+selected-branch evaluation, file locations, cycles, resource ceilings, trace
+serialization and snapshot isolation. The combined standalone suite has 114
+tests. No model or GPU is needed. Python 3.13.5 isolated testing is not a
+substitute for the full repository and local ComfyUI acceptance tests.
+
 ## Next milestone
 
-Phase I-C: resolution against the tree using isolated random state, bounded
-expansion, cycle detection, and a selection trace. No frontend or structured
-relational library work is included in this milestone.
+Phase I-D: connect the resolver to ComfyUI with an independent composition
+seed, safe user-library selection, cache invalidation and a readable result
+preview. Manual selection/override behavior still needs an integration design;
+there is no frontend, node registration, or relational library implementation
+in I-C. Phase I-E will finalize integration regression and release packaging.
 
 Made by Wulfgaard Works.  
 *Modern technology. Old-fashioned craftsmanship.*
