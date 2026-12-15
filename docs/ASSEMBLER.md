@@ -466,10 +466,14 @@ Anyone allowed to execute arbitrary graphs on the host may select a library
 placed here. Do not place private per-user or sensitive files in this root.
 Older ComfyUI versions may not provide the same HTTP directory protection.
 The node does not use remote paths, accept arbitrary root paths, discover
-other wildcard packs, or create folders. Make the directories locally and
-copy ordinary TXT wildcard libraries into individual collection folders.
-Names are exact folder names as resolved by the host filesystem; names within
-libraries remain case-insensitive according to Phase I-B.
+other wildcard packs, or create folders during composition. First-start
+provisioning creates the installation-local storage structure and copies the
+bundled demonstration library once, separately from node execution. See
+[Storage and starter libraries](ASSEMBLER-STORAGE.md) for the non-overwrite
+policy and recovery instructions. Copy your own ordinary TXT wildcard
+libraries into individual collection folders. Names are exact folder names as
+resolved by the host filesystem; names within libraries remain case-insensitive
+according to Phase I-B.
 
 The configured user directory is the trusted anchor. Each descendant
 component, including the selected collection root, is checked for symlinks,

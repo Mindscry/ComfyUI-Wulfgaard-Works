@@ -41,3 +41,16 @@ try:
 except Exception:
     # Branding is nonessential; leave registration available to ComfyUI.
     pass
+
+
+# Optional first-start storage. Keep provisioning separate from registration
+# and from the read-only composition engine.
+try:
+    from .storage.bootstrap import initialize_on_startup
+
+    initialize_on_startup()
+except Exception as exc:
+    import logging
+
+    logging.getLogger("Wulfgaard Works").warning(
+        "[Wulfgaard Works] Storage initialization unavailable: %s", exc)
