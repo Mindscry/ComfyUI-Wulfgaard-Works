@@ -5,16 +5,19 @@ from .nodes.upscale_calculator import KREAUpscaleCalculator
 from .nodes.resolution_controller import KREAResolutionController
 
 from .nodes.resolution_controller_simple import WulfgaardResolutionControllerSimple
+from .nodes.assembler import WulfgaardAssembler
 
 NODE_CLASS_MAPPINGS = {
     'KREAStudioUpscaleCalculator': KREAUpscaleCalculator,
     'KREAStudioResolutionController': KREAResolutionController,
     'WulfgaardResolutionControllerSimple': WulfgaardResolutionControllerSimple,
+    'WulfgaardAssembler': WulfgaardAssembler,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     'KREAStudioUpscaleCalculator': 'Upscale Calculator (Wulfgaard)',
     'KREAStudioResolutionController': 'Resolution Controller (Wulfgaard)',
     'WulfgaardResolutionControllerSimple': 'Resolution Controller (Simple)',
+    'WulfgaardAssembler': 'ASSEMBLER (Wulfgaard)',
 }
 # ComfyUI serves JavaScript files from this directory to the browser.
 WEB_DIRECTORY = './web'
@@ -28,7 +31,7 @@ try:
     from .branding import print_banner
 
     print_banner(
-        pack_name="Resolution",
+        pack_name="Instruments",
         version=__version__,
         node_count=len(NODE_CLASS_MAPPINGS),
     )

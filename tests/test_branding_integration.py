@@ -42,7 +42,8 @@ class BrandingIntegrationTests(unittest.TestCase):
 
     def assert_contract(self, module):
         self.assertEqual(set(module.NODE_CLASS_MAPPINGS), {
-            'KREAStudioUpscaleCalculator', 'KREAStudioResolutionController', 'WulfgaardResolutionControllerSimple'
+            'KREAStudioUpscaleCalculator', 'KREAStudioResolutionController', 'WulfgaardResolutionControllerSimple',
+            'WulfgaardAssembler',
         })
         self.assertEqual(set(module.NODE_DISPLAY_NAME_MAPPINGS),
                          set(module.NODE_CLASS_MAPPINGS))
@@ -61,7 +62,7 @@ class BrandingIntegrationTests(unittest.TestCase):
             module.__version__,
             metadata["project"]["version"],
         )
-        self.assertIn(f'Resolution  v{module.__version__}  |  '
+        self.assertIn(f'Instruments  v{module.__version__}  |  '
                       f'{len(module.NODE_CLASS_MAPPINGS)} nodes', text)
         self.assertEqual(text.count('W U L F G A A R D'), 1)
         self.assertIn('ko-fi.com/wulfgaard', text)
@@ -74,7 +75,7 @@ class BrandingIntegrationTests(unittest.TestCase):
         from branding.banner import render_banner
         for cols in (34, 40, 55, 70, 80, 100, 110):
             with self.subTest(columns=cols):
-                text = render_banner('Resolution', module.__version__,
+                text = render_banner('Instruments', module.__version__,
                                      len(module.NODE_CLASS_MAPPINGS), columns=cols)
                 plain = re.sub(r'\x1b\[[0-9;]*m', '', text)
                 self.assertLessEqual(max(map(len, plain.splitlines())), cols)

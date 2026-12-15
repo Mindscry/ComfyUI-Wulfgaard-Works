@@ -375,13 +375,195 @@ serialization and snapshot isolation. The combined standalone suite has 114
 tests. No model or GPU is needed. Python 3.13.5 isolated testing is not a
 substitute for the full repository and local ComfyUI acceptance tests.
 
+## Phase I-D — ComfyUI adapter and execution preview
+
+This milestone registers `WulfgaardAssembler`, displayed as **ASSEMBLER
+(Wulfgaard)** under **Wulfgaard Works / Composition**. It is a legacy-style
+ComfyUI node, consistent with the existing instruments. The standalone core
+and its engine version are unchanged; the package release remains 0.9.2
+until release preparation. The startup banner now says Instruments
+and counts all four registered nodes.
+
+### Architecture: one engine, two consumers
+
+```text
+ComfyUI graph inputs (template, composition_seed, library)
+                    |
+            nodes/assembler.py
+                    |
+     load_library() -> resolve() -> ResolutionResult
+                    |
+        +-----------+-------------+
+        |                         |
+  result: three STRINGs      ui: preview payload
+        |                         |
+  CREATE / other nodes       assembler_preview.js
+```
+
+The Python node is an adapter, not a second engine. It translates host inputs
+into the already tested standalone API and returns two separate channels:
+`result` is a tuple in socket order; `ui` is a dictionary whose values are
+lists for ComfyUI execution-message merging. JavaScript reads the payload
+from `onExecuted`. It never parses wildcard syntax, chooses a ticket, reads
+a library, or changes an output. The preview is not serialized in the
+workflow and displays the last successful execution, not live state. A new
+queue is needed after changing a template, seed or library. If a run fails,
+ComfyUI reports the Python exception; a previous successful preview may
+remain visible, clearly labeled as historical. Batched execution displays
+the last result. Older frontends lacking DOM widgets retain the STRING
+outputs but may not display the panel.
+
+### Node inputs and controls
+
+| Input | Purpose |
+| --- | --- |
+| `template` | Multiline prompt with ASSEMBLER grammar; connect a STRING or type directly |
+| `composition_seed` | Independent nonnegative integer seed, with native control-after-generate |
+| `library` | Exact single collection folder name; blank means inline-only |
+
+`dynamicPrompts: False` is deliberate: ComfyUI must not expand inline braces
+before the template reaches ASSEMBLER. Fixed composition seed plus random
+image seed yields multiple visual interpretations of the same prompt. The
+native randomize, increment and decrement options can change composition
+seeds separately. Use a literal fragment to manually choose that fragment
+while keeping other expressions randomized; there is no per-occurrence
+pin/override selector yet. This is a remaining manual-selection UX item,
+not an implemented structured binding feature.
+
+The node's numeric seed range is 0 through 2^53 - 1, the largest exactly
+representable integer in a JavaScript Number. The standalone Python API
+continues to accept 0 through 2^64 - 1. Restricting the graph widget avoids
+silently rounding two different seeds to the same browser value.
+
+### Library placement and authorization
+
+The node uses a single host-managed collection root below ComfyUI's configured
+user directory (which may differ from its installation directory):
+
+```text
+user/
+  __wulfgaard_works/
+    assembler/
+      libraries/
+        DEMO/
+          appearance/
+            hair.txt
+          wardrobe.txt
+        BLACK FOX/
+          ...
+```
+
+The double-underscore system directory convention is protected from public
+user-directory HTTP endpoints by current ComfyUI. This is a **shared,
+operator-managed collection area**, not a per-user authorization mechanism.
+Anyone allowed to execute arbitrary graphs on the host may select a library
+placed here. Do not place private per-user or sensitive files in this root.
+Older ComfyUI versions may not provide the same HTTP directory protection.
+The node does not use remote paths, accept arbitrary root paths, discover
+other wildcard packs, or create folders. Make the directories locally and
+copy ordinary TXT wildcard libraries into individual collection folders.
+Names are exact folder names as resolved by the host filesystem; names within
+libraries remain case-insensitive according to Phase I-B.
+
+The configured user directory is the trusted anchor. Each descendant
+component, including the selected collection root, is checked for symlinks,
+Windows reparse points, and containment before passing it to the core loader.
+Invalid names, missing collections, invalid libraries, and failed resolution
+raise explicit errors. No source files are modified. Like the core loader,
+these checks are for ordinary local use, not a hardened sandbox against
+malicious concurrent filesystem mutation or hostile host administrators.
+
+### Graph caching
+
+ComfyUI's `IS_CHANGED` compares an extra cache token between executions. It
+receives constants rather than resolved upstream values. A stable token for
+an empty literal library allows ordinary graph caching based on template and
+seed. Named, linked or unknown library inputs return `float("nan")`, the
+ComfyUI convention for an always-changed input. This intentionally reloads
+named libraries at execution time and avoids stale wildcard text after an
+in-place edit. It also avoids fingerprinting the library twice per execution.
+The tradeoff is that named-library executions can invalidate downstream
+caches even if the seed and files have not changed. We will measure the
+impact before adding more sophisticated cache behavior. A library revision
+is always taken from the actual snapshot used to resolve the prompt.
+
+### Outputs and interoperability
+
+| Socket | Contract |
+| --- | --- |
+| `prompt` | Complete resolved text, suitable for CREATE or any STRING consumer |
+| `breakdown` | Human-readable seed, revision, and ordered selection trace |
+| `manifest` | JSON string with a provisional schema version 1 |
+
+The manifest includes the input template, exact output, collection name,
+library revision, engine version, limits, evaluations and ordered selection
+records. The seed, random ticket and integer weights are decimal strings to
+preserve arbitrary precision across Python and JavaScript. Indices in the
+manifest are zero-based, while the human breakdown displays one-based option
+numbers. Locations and file paths have the same semantics as the core trace.
+The manifest does not include the absolute library root, original file bytes,
+or all available options. It is not a substitute for archiving the library.
+This schema is provisional during development; consumers should inspect
+`schema_version` rather than assume a permanent contract.
+
+To avoid a very large UI payload, the panel previews at most 20,000 Python
+characters of each text field plus a truncation notice. The graph outputs
+remain complete. No manifest is sent to the preview. Prompt text is assigned
+to read-only text area values, never interpreted as HTML. The panel has no
+HTTP endpoint, browser-side RNG, or library mutation capability.
+
+### Quick start (no image model required)
+
+1. Restart ComfyUI and refresh the browser after installing Phase I-D.
+2. Add ASSEMBLER (Wulfgaard) from Wulfgaard Works / Composition.
+3. Leave `library` blank. Enter `A {3::red|1::blue} dragon guarding a {castle|cave}.`
+4. Set `composition_seed` to 42 and native control-after-generate to fixed.
+5. Queue the graph. The prompt and breakdown appear inside the node. It is
+   an OUTPUT_NODE, so no sampler or image output is required.
+6. Queue again, change the seed, then restore it. Confirm repeatability.
+7. Create the DEMO collection under the path above. Put `black`, `silver`,
+   and `auburn` on separate lines of `appearance/hair.txt`. Put `a black
+   jacket` and `a {navy|white} suit` on separate lines of `wardrobe.txt`.
+8. Set library to `DEMO` and template to
+   `A woman with __appearance/hair__ hair, wearing __wardrobe__.` Queue it.
+9. Replace the hair file with one line, `violet`, while ComfyUI is open.
+   Queue again with the same seed. The prompt and revision must change.
+10. Try a nonexistent wildcard or collection. Confirm a meaningful error
+    rather than a partially resolved prompt. Restore valid inputs and queue.
+11. Connect `prompt` to CREATE's Prompt Assembly Engine as an additional
+    text source. Do not replace its existing assembly or Creative Assistant.
+    DIRECT mode is best for testing exact prompt continuity.
+
+### Local acceptance
+
+```powershell
+python -m unittest discover -s tests -p "test_assembler_node.py" -v
+python -m unittest discover -s tests
+python -m unittest test_banner
+node tests/test_assembler_preview.cjs
+node tests/test_readout.cjs
+```
+
+Phase I-D adds 24 Python adapter tests and 10 JavaScript preview test cases.
+The 138-test combined ASSEMBLER Python suite and the preview tests passed
+in an isolated Python 3.13.5 / Node.js 22.16.0 Linux environment. The adapter
+tests use a folder_paths test double and real temporary library files;
+registration tests use stand-ins for the existing Resolution Instruments.
+Frontend tests use DOM and ComfyUI node test doubles. These are not full
+ComfyUI, browser, Windows, or CREATE integration tests. In particular,
+validate dynamic prompt suppression, native seed controls, library edits,
+standalone queueing, graph save/reload, and subgraph execution on the local
+ComfyUI installation. Windows symbolic-link tests may legitimately skip if
+permissions do not allow link creation.
+
 ## Next milestone
 
-Phase I-D: connect the resolver to ComfyUI with an independent composition
-seed, safe user-library selection, cache invalidation and a readable result
-preview. Manual selection/override behavior still needs an integration design;
-there is no frontend, node registration, or relational library implementation
-in I-C. Phase I-E will finalize integration regression and release packaging.
+Phase I-E: complete live ComfyUI acceptance, decide the minimum direct
+manual-selection interface for release, address integration defects,
+prepare multi-instrument README and compatibility/release documentation,
+finalize package version and registry metadata. Phase II adds structured
+relational libraries, persistent selections and named independent random
+streams. Phase III is the larger application-style interface.
 
 Made by Wulfgaard Works.  
 *Modern technology. Old-fashioned craftsmanship.*
